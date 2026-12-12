@@ -139,6 +139,8 @@ Token discipline in Claude Code (the parent context is the scarcest resource):
 - The `Workflow` tool (multi-agent orchestration) requires explicit user opt-in; never assume it.
 - Browser walkthroughs use the `run` skill and Claude in Chrome or the built-in browser skill.
 - The git stash stack is shared across worktrees: use WIP commits, never bare `git stash`.
+- Stage explicit paths, never `git add -A`: local dev servers (e.g. `expo start` deleting
+  `apps/client/expo-env.d.ts`) mutate tracked files and silently break CI.
 - The plan `record-log.html` is project memory; do not duplicate it into Claude memory files.
 
 ## Delegation ladder
