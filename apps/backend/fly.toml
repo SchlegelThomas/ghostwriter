@@ -25,7 +25,7 @@ primary_region = "iad"
   AUTH_TRUSTED_ORIGINS = "https://ghost-writer.studio,https://www.ghost-writer.studio,https://ghostwriter-di2.pages.dev,https://*.ghostwriter-di2.pages.dev"
   # Direct read-write endpoint host. NOTE: use the direct host, not the "-pooler" host — the
   # connection pooler rejects Lakebase OAuth-token SASL auth (Postgres error 08P01).
-  LAKEBASE_HOST = "ep-dawn-forest-d8ffu38j.database.us-east-2.cloud.databricks.com"
+  LAKEBASE_HOST = "ep-rough-king-d8jin912.database.us-east-2.cloud.databricks.com"
 
 [[vm]]
   size = "shared-cpu-1x"
