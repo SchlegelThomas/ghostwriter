@@ -27,6 +27,6 @@ catch real regressions cheaply, no flaky browser scripts.
 
 ## CI
 
-`ci.yml` runs `typecheck`, `lint`, `test` in parallel; `checks` aggregates them (required check).
+`ci.yml` runs `typecheck`, `lint` and three `test` shards in parallel (~2.5 min wall); `checks` aggregates them (required check).
 Vitest uses all runner cores. Superseded PR runs are cancelled. After merge, the backend deploy runs
 the production smoke; `ops-uptime.yml` repeats it every 30 minutes.

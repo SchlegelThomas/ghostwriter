@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-12
-- Plan: `plans/active/2026-12-12-fast-ci-test-strategy/plan.html`
+- Plan: `plans/archive/2026-12-12-fast-ci-test-strategy/plan.html`
 - Related: ADR 0019 (uptime job), `docs/TESTING.md`
 
 ## Context
@@ -26,4 +26,5 @@ human-verification gate enforced by hooks, and rarely ran at all.
 
 - UI regressions are caught by typecheck, route/storage tests and walkthroughs, not scripts.
 - Measured locally: suite 4:03 → 1:54 wall, 424 s → 169 s test time, 1,930 tests unchanged.
+- CI wall-clock ~12 min → ~2.5 min (three test shards).
 - Production breakage (config, auth, deploy) is detected within 30 minutes.

@@ -248,7 +248,7 @@ export, and deploys it to the Pages production environment. No manual production
 
 ### CI — every PR and push to main
 
-`.github/workflows/ci.yml` runs `typecheck`, `lint` and `test` as parallel jobs; the aggregate
+`.github/workflows/ci.yml` runs `typecheck`, `lint` and three test shards as parallel jobs (~2.5 min); the aggregate
 `checks` job is the required check. Superseded PR runs are cancelled. There are no browser E2E
 scripts (ADR 0020); see `docs/TESTING.md`. After each backend deploy and in the uptime job,
 `scripts/smoke-prod.sh` checks health, demo sign-in and authenticated reads in production.
