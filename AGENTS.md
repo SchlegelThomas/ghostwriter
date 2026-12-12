@@ -51,7 +51,9 @@ plans. They are durable inputs, not active plans, and are never archived with a 
 
 For meaningful product implementation, read and follow
 `.cursor/skills/ghostwriter-feature-delivery/SKILL.md` (also required by
-`.cursor/rules/feature-delivery.mdc`). Trivial fixes do not need the skill.
+`.cursor/rules/feature-delivery.mdc`; Claude Code loads it via `.claude/skills/`). Trivial fixes
+do not need the skill. After every piece of feature work, recursively improve the skill whenever
+token usage was not optimized (see its “Improve this skill” section).
 
 Once the user has accepted a plan, work in repeated, bounded loops:
 
