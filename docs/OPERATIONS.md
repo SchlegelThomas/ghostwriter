@@ -324,6 +324,22 @@ Both the branch and deploy workflows no-op until secrets/variables are configure
 Validated end-to-end on 2026-07-11: a throwaway branch was created from `production`, migrated with
 `scripts/lakebase.sh migrate`, and deleted.
 
+### Declared production infrastructure (ADR 0019)
+
+Desired state: `infra/prod.json` (names/settings only). Commands:
+
+```bash
+DATABRICKS_PROFILE=ghostwriter scripts/provision/prod.sh check   # read-only, exit 1 on drift
+DATABRICKS_PROFILE=ghostwriter LAKEBASE_OWNER=<owner email> scripts/provision/prod.sh apply
+```
+
+`apply` creates a missing Lakebase project/SP role/ACL/grants and R2 buckets, never deletes, and
+never writes secret values — use `scripts/setup-fly-backend-secrets.sh` /
+`ops-fly-r2-secrets.yml` for those. If the Lakebase endpoint host changes, update `LAKEBASE_HOST`
+in `apps/backend/fly.toml` and merge (deploy migrates from empty). `ops-drift-check.yml` runs the
+check daily and opens/closes one `prod-drift` issue. **Account standing** (Databricks paid plan +
+budget alert, Fly/Cloudflare billing) is checked by a human; record dates here.
+
 ### Lakebase project recreated (2026-12-12)
 
 Production went down because `projects/ghostwriter` had disappeared from the Databricks workspace

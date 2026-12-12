@@ -23,6 +23,17 @@
         <li>Thomas: this is fundamentally a provisioning problem. Plan re-scoped: account standing, declared idempotent provisioner with check mode, SP ownership and drift detection come first (AC0a–d); backups/uptime/drill remain as blast-radius limits.</li>
       </ul>
     </article>
+
+    <article>
+      <h2>2026-12-12 — Slice 1: declared provisioner + drift check</h2>
+      <ul>
+        <li>Thomas accepted plan and bash apply/check approach. Databricks account console link sent; account standing pending.</li>
+        <li>Added <code>infra/prod.json</code>, <code>scripts/provision/prod.sh</code>, <code>.github/workflows/ops-drift-check.yml</code>, ADR 0019, OPERATIONS section.</li>
+        <li>Local <code>check</code>: Lakebase (project, host↔fly.toml, SP role, SP CAN_MANAGE), Fly (15 secret names, health) and GitHub (8 secrets, 3 variables) clean. Cloudflare reported unreachable locally (no wrangler login) — CI uses <code>CLOUDFLARE_API_TOKEN</code>. Fixed two false drifts (ACL lookup by project id; wrangler auth failure vs missing bucket).</li>
+        <li>SP ownership: SP has CAN_MANAGE + owns tables via migrate; project owner remains Thomas (admin retained, intended).</li>
+        <li>Next: backups, uptime, restore drill.</li>
+      </ul>
+    </article>
   </main>
 </body>
 </html>

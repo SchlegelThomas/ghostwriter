@@ -6,6 +6,7 @@ short, immutable records: amend only factual errors; supersede a decision with a
 ## Current story workflow decision
 
 - [0018: Story work assignments and artifact review](0018-story-work-assignments-and-review.md) — accepted; implementation in progress.
+- [0019: Declared production infrastructure, drift detection, and recovery](0019-declared-production-infrastructure.md) — accepted; backups in progress.
 
 ## Create or update an ADR when
 
