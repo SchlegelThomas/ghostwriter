@@ -133,7 +133,7 @@ canonical project/scene/Canvas commands remain first-party only.
   table, and project-wide external navigator remain later explicit non-goals.
 - Grant failures stay nondisclosing; token plaintext once at mint, hash only at rest. Hermetic stdio
   walkthrough and final monorepo verify recorded in plan contract:
-  [cp6-mcp-parity-contract.md](../../plans/active/2026-09-12-agent-story-workflow/cp6-mcp-parity-contract.md).
+  [cp6-mcp-parity-contract.md](../../plans/archive/2026-09-12-agent-story-workflow/cp6-mcp-parity-contract.md).
   **CP7** AC10 browser acceptance follows.
 
 ### Threat model and verification

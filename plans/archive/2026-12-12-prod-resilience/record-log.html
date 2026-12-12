@@ -44,6 +44,13 @@
         <li>Workflows <code>ops-db-backup</code>, <code>ops-restore-drill</code>, <code>ops-uptime</code> added; dispatch verification after merge (workflow_dispatch requires default branch).</li>
       </ul>
     </article>
+    <article>
+      <h2>2026-12-12 — Closed</h2>
+      <ul>
+        <li>Thomas: no paid Databricks plan for now; close the plan. Asked for a runnable GitHub action to quickly bring prod back → added <code>ops-recover-prod.yml</code> and <code>scripts/backup/restore-into.sh</code> (refuses non-empty targets).</li>
+        <li>Post-merge dispatch of drift check, uptime, backup, restore drill and recovery recorded in the handoff.</li>
+      </ul>
+    </article>
   </main>
 </body>
 </html>

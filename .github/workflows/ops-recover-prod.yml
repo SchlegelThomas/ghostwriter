@@ -1,0 +1,117 @@
+name: Ops — recover production
+
+# One-click recovery (ADR 0019). Actions → "Ops — recover production" → Run workflow.
+#  1. Converge infra to infra/prod.json (creates a missing Lakebase project/role/ACL, R2 buckets).
+#  2. If the production database is empty and `restore` = if-empty, restore the newest backup.
+#  3. Run migrations.
+#  4. If the Lakebase endpoint host changed, redeploy with the new host and open a PR to fix fly.toml;
+#     otherwise restart the Fly machines.
+#  5. Wait for /health and run the drift check.
+# Never deletes or overwrites existing data.
+
+on:
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: Restore newest backup when the database is empty
+        type: choice
+        options: [if-empty, never]
+        default: if-empty
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ops-lakebase-backup
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      LAKEBASE_PROJECT_ID: ${{ vars.LAKEBASE_PROJECT_ID }}
+      LAKEBASE_USER: ${{ vars.LAKEBASE_USER }}
+      LAKEBASE_ENDPOINT_ID: ${{ vars.LAKEBASE_ENDPOINT_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+      GH_TOKEN: ${{ github.token }}
+      SKIP: github
+      APP: ghostwriter-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install tools
+        run: |
+          pnpm install --frozen-lockfile --filter "@ghostwriter/storage..."
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sudo sh
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 age jq
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          npm install -g wrangler@4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: 1 · Converge infrastructure
+        run: scripts/provision/prod.sh apply || echo "::warning::apply reported drift; continuing"
+
+      - name: 2 · Restore newest backup if the database is empty
+        if: inputs.restore == 'if-empty'
+        run: |
+          set +e
+          scripts/backup/restore-into.sh production
+          code=$?
+          case $code in
+            0) echo "Restored from backup." ;;
+            4) echo "Database has data; restore skipped." ;;
+            3) echo "::warning::No backups available; starting empty." ;;
+            *) exit $code ;;
+          esac
+
+      - name: 3 · Migrate
+        run: scripts/lakebase.sh migrate production
+
+      - name: 4 · Point Fly at the endpoint and restart
+        run: |
+          host="$(databricks postgres get-endpoint "projects/$LAKEBASE_PROJECT_ID/branches/production/endpoints/${LAKEBASE_ENDPOINT_ID:-primary}" -o json | jq -r .status.hosts.host)"
+          current="$(sed -n 's/^ *LAKEBASE_HOST = "\(.*\)"/\1/p' apps/backend/fly.toml)"
+          if [[ "$host" != "$current" ]]; then
+            echo "Endpoint host changed: $current → $host"
+            sed -i "s/$current/$host/g" apps/backend/fly.toml docs/OPERATIONS.md
+            flyctl deploy . --config apps/backend/fly.toml --dockerfile apps/backend/Dockerfile --remote-only
+            branch="fix/lakebase-host-$(date -u +%Y%m%d%H%M)"
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch" && git commit -qam "fix: point backend at recovered Lakebase endpoint" && git push -q origin "$branch"
+            gh pr create --title "fix: point backend at recovered Lakebase endpoint" --body "Opened by ops-recover-prod run $GITHUB_RUN_ID. Production already runs this host; merge to keep main truthful."
+          else
+            for m in $(flyctl machine list -a "$APP" --json | jq -r '.[].id'); do
+              flyctl machine restart "$m" -a "$APP" || flyctl machine start "$m" -a "$APP"
+            done
+          fi
+
+      - name: 5 · Wait for health
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -m 20 https://ghostwriter-backend.fly.dev/health && exit 0
+            sleep 10
+          done
+          flyctl logs -a "$APP" --no-tail | tail -40
+          exit 1
+
+      - name: 6 · Drift check
+        if: always()
+        run: scripts/provision/prod.sh check

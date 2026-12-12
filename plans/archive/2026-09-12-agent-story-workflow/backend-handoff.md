@@ -33,7 +33,7 @@ The backend implementation is frozen and safe for the parent to restart against 
 - `apps/backend/src/agent-provider-runtime.ts` — shared provider type and PostgreSQL story-work runtime construction.
 - `apps/backend/src/app.ts` — route registration.
 - `apps/backend/src/e2e-server.ts` — hermetic character completion and deterministic model discovery.
-- `plans/active/2026-09-12-agent-story-workflow/backend-handoff.md` — this handoff.
+- `plans/archive/2026-09-12-agent-story-workflow/backend-handoff.md` — this handoff.
 
 ## Verification
 

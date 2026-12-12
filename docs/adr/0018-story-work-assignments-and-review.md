@@ -2,7 +2,7 @@
 
 - Status: accepted — 2026-09-12 user approved the epic; implementation in progress
 - Date: 2026-09-12
-- Plan: [Develop a story with agents](../../plans/active/2026-09-12-agent-story-workflow/plan.html)
+- Plan: [Develop a story with agents](../../plans/archive/2026-09-12-agent-story-workflow/plan.html)
 - Extends: ADR 0011 (context/proposals/grants), ADR 0014 (entity drafts)
 - Would partially supersede: ADR 0016 transient bundle state and fixed wave execution
 
@@ -336,7 +336,7 @@ concurrent ready checks; coordination-level cancel HTTP/UI (domain cancel and ch
 reusable workflow templates and unattended background workers (refused in CP5). One coordination
 record per explicit ad-hoc writer-started flow until templates ship.
 
-Plan contract: [cp5-coordination-contract.md](../../plans/active/2026-09-12-agent-story-workflow/cp5-coordination-contract.md).
+Plan contract: [cp5-coordination-contract.md](../../plans/archive/2026-09-12-agent-story-workflow/cp5-coordination-contract.md).
 PRODUCT/API/ARCHITECTURE/OPERATIONS document local CP5 behavior (not production-deployed).
 Epic remains active; CP6 scoped MCP parity is complete locally; CP7 AC10 follows.
 
@@ -365,5 +365,5 @@ walkthrough recorded; final verify 1,914 tests / 3 skipped.
 project-wide navigator, revision/update scene MCP tools.
 
 Plan:
-[cp6-mcp-parity-contract.md](../../plans/active/2026-09-12-agent-story-workflow/cp6-mcp-parity-contract.md).
+[cp6-mcp-parity-contract.md](../../plans/archive/2026-09-12-agent-story-workflow/cp6-mcp-parity-contract.md).
 **Next:** CP7 AC10 original-story acceptance (Playwright gated).

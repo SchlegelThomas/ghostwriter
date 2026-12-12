@@ -2,7 +2,7 @@
 
 - Status: accepted (implemented; first scheduled runs pending merge)
 - Date: 2026-12-12
-- Plan: `plans/active/2026-12-12-prod-resilience/plan.html`
+- Plan: `plans/archive/2026-12-12-prod-resilience/plan.html`
 - Related: ADR 0002 (server-authoritative storage), ADR 0004 (Lakebase), ADR 0017 (R2 media)
 
 ## Context

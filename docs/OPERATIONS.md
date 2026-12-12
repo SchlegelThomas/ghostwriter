@@ -337,8 +337,8 @@ DATABRICKS_PROFILE=ghostwriter LAKEBASE_OWNER=<owner email> scripts/provision/pr
 never writes secret values — use `scripts/setup-fly-backend-secrets.sh` /
 `ops-fly-r2-secrets.yml` for those. If the Lakebase endpoint host changes, update `LAKEBASE_HOST`
 in `apps/backend/fly.toml` and merge (deploy migrates from empty). `ops-drift-check.yml` runs the
-check daily and opens/closes one `prod-drift` issue. **Account standing** (Databricks paid plan +
-budget alert, Fly/Cloudflare billing) is checked by a human; record dates here.
+check daily and opens/closes one `prod-drift` issue. **Account standing:** Databricks stays on its current (non-paid) plan by founder decision
+(2026-12-12); provider loss is mitigated by backups and `ops-recover-prod.yml`, not prevented.
 
 ### Backups, uptime, and restore (ADR 0019)
 
@@ -359,6 +359,14 @@ budget alert, Fly/Cloudflare billing) is checked by a human; record dates here.
   the chosen dump (`age -d -i <key>`), stop the backend (`fly scale count 0`), create a new database
   or recreate the project via `scripts/provision/prod.sh apply`, `pg_restore --no-owner
   --no-privileges -d <db> dump`, then scale back to 1 and verify `/health` and the demo sign-in.
+
+### One-click recovery
+
+GitHub → Actions → **Ops — recover production** → Run workflow (or `gh workflow run
+ops-recover-prod.yml`). It converges infra (`prod.sh apply`), restores the newest backup only if the
+production database is empty, migrates, restarts Fly (or redeploys and opens a `fly.toml` PR if the
+endpoint host changed), waits for `/health`, and runs the drift check. It never overwrites data. Use
+it first for any outage; the manual restore steps above are the fallback.
 
 ### Lakebase project recreated (2026-12-12)
 
@@ -536,7 +544,7 @@ grant allowlist columns and story-work MCP origin FK/indexes; flag-gated `/local
 hermetic stdio walkthrough and final `pnpm verify` (1,914 tests / 3 skipped) on uncommitted
 `feat/agent-story-workflow` atop `6cc0455`. **Neither `0029` nor `0030` is production-deployed.**
 **CP7** AC10 original-story browser acceptance is **in progress** (see
-`plans/active/2026-09-12-agent-story-workflow/cp7-original-story-acceptance.md`); epic not complete.
+`plans/archive/2026-09-12-agent-story-workflow/cp7-original-story-acceptance.md`); epic not complete.
 Local hermetic backend on `:8787` may hold the walkthrough project in in-memory PGlite — **restarting
 the process clears that browser-visible state**; serve the latest static web export on `:8081` after
 Reader pagination fixes before rechecking chapters in the browser.

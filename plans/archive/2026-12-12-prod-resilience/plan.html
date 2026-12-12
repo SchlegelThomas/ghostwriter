@@ -11,7 +11,7 @@
     <header>
       <p class="eyebrow">Ghostwriter delivery plan</p>
       <h1>Production resilience — declared provisioning, backups, uptime, restore drill</h1>
-      <p class="meta"><strong>Status:</strong> active<br>
+      <p class="meta"><strong>Status:</strong> done<br>
         <strong>Branch:</strong> <code>chore/prod-resilience</code><br>
         <strong>Owner:</strong> Thomas (decisions) · Claude Code (implementation)</p>
     </header>
@@ -31,6 +31,7 @@
         <li><strong>AC0b Declared infrastructure:</strong> one checked-in, idempotent <code>scripts/provision/prod.sh</code> (or Terraform if Thomas prefers) declares and converges: Lakebase project/branch/endpoint settings, SP role + grants + project ACL, Fly app config/secrets names, R2 buckets/lifecycle, GitHub secrets/variables names. Running it twice is a no-op; running it against an empty account rebuilds prod (data aside).</li>
         <li><strong>AC0c Ownership:</strong> production resources are owned or managed by a service principal / org-level identity, not only Thomas's personal user; Thomas retains admin. No resource depends on an expiring personal session.</li>
         <li><strong>AC0d Drift check:</strong> a scheduled workflow runs the provisioner in check mode and opens an issue when reality differs from the declaration (including “project missing”).</li>
+        <li><strong>AC0e One-click recovery (added 2026-12-12):</strong> <code>ops-recover-prod.yml</code> converges infra, restores the newest backup only into an empty database, migrates, restarts or redeploys Fly (opening a <code>fly.toml</code> PR on host change), waits for health and runs the drift check.</li>
         <li><strong>AC1 Nightly backup:</strong> a scheduled GitHub Action produces a compressed, encrypted logical dump of the Lakebase <code>production</code> branch and stores it in a private R2 prefix (<code>backups/lakebase/YYYY-MM-DD.dump.age</code>). Failure fails the run visibly.</li>
         <li><strong>AC2 Retention:</strong> daily dumps kept 30 days, plus first-of-month kept 12 months; older objects pruned by an R2 lifecycle rule or the job.</li>
         <li><strong>AC3 Secrets hygiene:</strong> dumps are encrypted with an <code>age</code> public key in CI; the private key is held only by Thomas (and optionally a GitHub secret used only by the restore drill). No plaintext writer data in R2 or Action logs.</li>
@@ -98,15 +99,15 @@
       <h2>Todos</h2>
       <ul>
         <li>[x] Thomas accepts plan and decisions (2026-12-12; bash apply/check provisioner)</li>
-        <li>[ ] Thomas confirms Databricks account cause; paid plan + budget alert</li>
+        <li>[x] Account standing: Thomas declined paid plan for now (2026-12-12); mitigated by one-click recovery</li>
         <li>[x] Declared provisioner (apply/check) covering all prod infra</li>
         <li>[x] SP manages Lakebase project; owns tables</li>
-        <li>[~] Drift-check workflow (added; first run after merge)</li>
+        <li>[x] Drift-check workflow</li>
         <li>[x] Backup workflow + R2 + age key (local run ok; first CI run after merge)</li>
         <li>[x] Uptime workflow (first run after merge)</li>
         <li>[x] Restore drill executed once locally (45 tables, 31 migrations); CI run after merge</li>
         <li>[x] ADR 0019, OPERATIONS</li>
-        <li>[ ] PR, green CI, archive</li>
+        <li>[x] PR #29, green CI, archive</li>
       </ul>
     </section>
   </main>
