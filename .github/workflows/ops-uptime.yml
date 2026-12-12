@@ -1,0 +1,49 @@
+name: Ops — uptime check
+
+# ADR 0019. Every 30 minutes; two failed attempts a minute apart open one "prod-down" issue
+# (GitHub emails the owner). Closes it on recovery.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: Override backend health URL (testing)
+        required: false
+
+permissions:
+  issues: write
+
+concurrency:
+  group: ops-uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BACKEND: ${{ inputs.backend_url || 'https://ghostwriter-backend.fly.dev/health' }}
+      WEB: https://ghost-writer.studio/
+    steps:
+      - name: Probe
+        id: probe
+        run: |
+          probe() { curl -fsS -m 60 -o /dev/null "$BACKEND" && curl -fsS -m 30 -o /dev/null "$WEB"; }
+          if probe || { sleep 60; probe; }; then echo "up=true" >> "$GITHUB_OUTPUT"
+          else echo "up=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Report
+        run: |
+          existing="$(gh issue list --label prod-down --state open --json number -q '.[0].number')"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "${{ steps.probe.outputs.up }}" != "true" ]]; then
+            gh label create prod-down --color B60205 2>/dev/null || true
+            if [[ -z "$existing" ]]; then
+              gh issue create --title "Production is down" --label prod-down --body "Health check failed twice: $BACKEND / $WEB. Run: $url. Start with \`fly logs -a ghostwriter-backend\` and \`scripts/provision/prod.sh check\`."
+            fi
+            exit 1
+          elif [[ -n "$existing" ]]; then
+            gh issue close "$existing" --comment "Recovered: $url"
+          fi

@@ -9,7 +9,8 @@
     "database": "databricks_postgres",
     "servicePrincipal": "a4622cb7-c206-4ace-a085-2b9ecdf98b37",
     "servicePrincipalRoleId": "ci-sp",
-    "servicePrincipalProjectPermission": "CAN_MANAGE"
+    "servicePrincipalProjectPermission": "CAN_MANAGE",
+    "servicePrincipalCreateDb": true
   },
   "fly": {
     "app": "ghostwriter-backend",
@@ -24,15 +25,15 @@
     ]
   },
   "cloudflare": {
-    "r2Buckets": ["ghostwriter-capture", "ghostwriter-public-media"],
+    "r2Buckets": ["ghostwriter-capture", "ghostwriter-public-media", "ghostwriter-backups"],
     "webUrl": "https://ghost-writer.studio/",
     "publicMediaUrl": "https://media.ghost-writer.studio/"
   },
   "github": {
     "secrets": [
       "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "DATABRICKS_CLIENT_ID", "DATABRICKS_CLIENT_SECRET",
-      "DATABRICKS_HOST", "FLY_API_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"
+      "DATABRICKS_HOST", "FLY_API_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "BACKUP_AGE_IDENTITY"
     ],
-    "variables": ["LAKEBASE_ENDPOINT_ID", "LAKEBASE_PROJECT_ID", "LAKEBASE_USER"]
+    "variables": ["LAKEBASE_ENDPOINT_ID", "LAKEBASE_PROJECT_ID", "LAKEBASE_USER", "BACKUP_AGE_RECIPIENT"]
   }
 }

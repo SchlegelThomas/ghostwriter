@@ -1,6 +1,6 @@
 # 0019: Declared production infrastructure, drift detection, and recovery
 
-- Status: accepted (provisioning + drift check implemented; backup/uptime/drill in progress)
+- Status: accepted (implemented; first scheduled runs pending merge)
 - Date: 2026-12-12
 - Plan: `plans/active/2026-12-12-prod-resilience/plan.html`
 - Related: ADR 0002 (server-authoritative storage), ADR 0004 (Lakebase), ADR 0017 (R2 media)
@@ -26,7 +26,9 @@ backups, or alerting.
 - An idempotent bash provisioner over the existing CLIs was chosen over Terraform: it matches the
   repo's CLI-driven ops, and Terraform providers for Lakebase (Beta) and Fly are less mature.
 - Provider loss remains possible; encrypted nightly backups to R2 (a different vendor), an uptime
-  alert, and a monthly restore drill bound the damage (RPO ≈ 24h). These follow in the same plan.
+  alert, and a monthly restore drill bound the damage (RPO ≈ 24h). Dumps are `age`-encrypted in
+  CI (public key only); the private key is held by Thomas and as a GitHub secret used solely by the
+  drill. Alerts are GitHub issues (email), not a pager.
 
 ## Consequences
 

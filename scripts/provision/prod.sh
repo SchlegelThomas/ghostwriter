@@ -46,11 +46,18 @@ lakebase() {
   if grep -q "LAKEBASE_HOST = \"$host\"" "$FLY_CONFIG"; then ok "fly.toml LAKEBASE_HOST = $host"
   else drift "fly.toml LAKEBASE_HOST does not match endpoint host $host (update $FLY_CONFIG + docs/OPERATIONS.md, merge to deploy)"; fi
 
-  if db postgres get-role "projects/$PROJECT/branches/$BRANCH/roles/$ROLE_ID" -o json >/dev/null 2>&1; then ok "SP role $ROLE_ID"
+  local role_json
+  if role_json="$(db postgres get-role "projects/$PROJECT/branches/$BRANCH/roles/$ROLE_ID" -o json 2>/dev/null)"; then
+    ok "SP role $ROLE_ID"
+    if grep -q '"createdb": *true' <<<"$role_json"; then ok "SP role CREATEDB (restore drill)"
+    elif [[ "$MODE" == apply ]]; then
+      db postgres update-role "projects/$PROJECT/branches/$BRANCH/roles/$ROLE_ID" spec.attributes.createdb \
+        --json '{"spec":{"attributes":{"createdb":true}}}' >/dev/null && ok "SP CREATEDB set" || drift "SP CREATEDB update failed"
+    else drift "SP role lacks CREATEDB"; fi
   elif [[ "$MODE" == apply ]]; then
     echo "  apply create-role $ROLE_ID"
     db postgres create-role "projects/$PROJECT/branches/$BRANCH" --role-id "$ROLE_ID" \
-      --json "{\"spec\":{\"identity_type\":\"SERVICE_PRINCIPAL\",\"postgres_role\":\"$SP\",\"auth_method\":\"LAKEBASE_OAUTH_V1\"}}" -o json >/dev/null \
+      --json "{\"spec\":{\"identity_type\":\"SERVICE_PRINCIPAL\",\"postgres_role\":\"$SP\",\"auth_method\":\"LAKEBASE_OAUTH_V1\",\"attributes\":{\"createdb\":true}}}" -o json >/dev/null \
       && ok "SP role $ROLE_ID created" || drift "SP role create failed"
     if [[ -n "${DATABRICKS_PROFILE:-}" ]]; then
       echo "  apply grants (as owner profile)"

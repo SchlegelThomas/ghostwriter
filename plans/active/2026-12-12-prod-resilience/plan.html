@@ -73,7 +73,7 @@
       <ul>
         <li>New ADR 0019 — declared production provisioning, backup and recovery (R2 encrypted logical dumps, retention, drill cadence; provider-loss is an accepted failure mode).</li>
         <li><code>docs/OPERATIONS.md</code>: backup/restore runbook, uptime alert, incident note.</li>
-        <li><code>docs/ARCHITECTURE.md</code>: reference ADR 0019 under storage.</li>
+        <li><code>docs/ARCHITECTURE.md</code>: no change needed — ADR 0019 is operational, not an architecture boundary.</li>
       </ul>
     </section>
 
@@ -102,10 +102,10 @@
         <li>[x] Declared provisioner (apply/check) covering all prod infra</li>
         <li>[x] SP manages Lakebase project; owns tables</li>
         <li>[~] Drift-check workflow (added; first run after merge)</li>
-        <li>[ ] Backup workflow + R2 + age key</li>
-        <li>[ ] Uptime workflow</li>
-        <li>[ ] Restore drill workflow, executed once</li>
-        <li>[ ] ADR 0019, OPERATIONS, ARCHITECTURE</li>
+        <li>[x] Backup workflow + R2 + age key (local run ok; first CI run after merge)</li>
+        <li>[x] Uptime workflow (first run after merge)</li>
+        <li>[x] Restore drill executed once locally (45 tables, 31 migrations); CI run after merge</li>
+        <li>[x] ADR 0019, OPERATIONS</li>
         <li>[ ] PR, green CI, archive</li>
       </ul>
     </section>

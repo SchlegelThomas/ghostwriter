@@ -141,6 +141,8 @@ Token discipline in Claude Code (the parent context is the scarcest resource):
 - The git stash stack is shared across worktrees: use WIP commits, never bare `git stash`.
 - Stage explicit paths, never `git add -A`: local dev servers (e.g. `expo start` deleting
   `apps/client/expo-env.d.ts`) mutate tracked files and silently break CI.
+- Never inline account emails or secrets in commands; derive identities at runtime (e.g.
+  `databricks current-user me`) and pull secrets into the environment without printing them.
 - The plan `record-log.html` is project memory; do not duplicate it into Claude memory files.
 
 ## Delegation ladder

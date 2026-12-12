@@ -340,6 +340,26 @@ in `apps/backend/fly.toml` and merge (deploy migrates from empty). `ops-drift-ch
 check daily and opens/closes one `prod-drift` issue. **Account standing** (Databricks paid plan +
 budget alert, Fly/Cloudflare billing) is checked by a human; record dates here.
 
+### Backups, uptime, and restore (ADR 0019)
+
+- **Nightly backup** (`ops-db-backup.yml`, 07:23 UTC): `scripts/backup/lakebase-dump.sh` dumps
+  schemas `public` + `drizzle` of the `production` branch as the CI service principal, encrypts
+  with `age` to `BACKUP_AGE_RECIPIENT` (GitHub variable), and uploads to private R2 bucket
+  `ghostwriter-backups` under `backups/lakebase/daily/` (30 kept) and `monthly/` (12 kept).
+- **Decryption key**: Thomas's `~/.config/ghostwriter/backup-age.key`; also GitHub secret
+  `BACKUP_AGE_IDENTITY` for the drill. Keep an offline copy (password manager). Losing every copy
+  makes backups unreadable.
+- **Restore drill** (`ops-restore-drill.yml`, 2nd of each month): restores the newest dump into a
+  fresh database on a throwaway branch, checks tables/migrations, deletes the branch. The SP role
+  needs `CREATEDB` (declared in `infra/prod.json`).
+- **Uptime** (`ops-uptime.yml`, every 30 min): backend `/health` + web; two failures a minute apart
+  open one `prod-down` issue; recovery closes it. Backup/drill failures open `prod-backup` /
+  `prod-restore-drill` issues. GitHub pauses schedules after 60 days without repo activity.
+- **Restore to production** (manual, destructive — confirm with Thomas first): download and decrypt
+  the chosen dump (`age -d -i <key>`), stop the backend (`fly scale count 0`), create a new database
+  or recreate the project via `scripts/provision/prod.sh apply`, `pg_restore --no-owner
+  --no-privileges -d <db> dump`, then scale back to 1 and verify `/health` and the demo sign-in.
+
 ### Lakebase project recreated (2026-12-12)
 
 Production went down because `projects/ghostwriter` had disappeared from the Databricks workspace

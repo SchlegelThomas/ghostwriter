@@ -34,6 +34,16 @@
         <li>Next: backups, uptime, restore drill.</li>
       </ul>
     </article>
+
+    <article>
+      <h2>2026-12-12 — Slice 2: backups, uptime, restore drill</h2>
+      <ul>
+        <li>Generated age keypair (Thomas holds <code>~/.config/ghostwriter/backup-age.key</code>); set GitHub variable <code>BACKUP_AGE_RECIPIENT</code> and secret <code>BACKUP_AGE_IDENTITY</code>. Created R2 bucket <code>ghostwriter-backups</code>.</li>
+        <li>Dump limited to <code>public</code> + <code>drizzle</code> (Lakebase <code>__db_system</code> schema collides on restore). Drill restores into a fresh database on a throwaway branch; SP role given <code>CREATEDB</code> (declared + checked).</li>
+        <li>Local evidence: backup uploaded (216 KB encrypted); drill restored 45 tables / 31 migrations; drill branch deleted.</li>
+        <li>Workflows <code>ops-db-backup</code>, <code>ops-restore-drill</code>, <code>ops-uptime</code> added; dispatch verification after merge (workflow_dispatch requires default branch).</li>
+      </ul>
+    </article>
   </main>
 </body>
 </html>
