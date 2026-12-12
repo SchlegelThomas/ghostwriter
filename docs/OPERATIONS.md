@@ -316,13 +316,23 @@ Both the branch and deploy workflows no-op until secrets/variables are configure
 | Default branch | `production` (source for PR branches) |
 | Endpoint | `primary` (read-write) |
 | Region / PG | AWS `us-east-2`, Postgres 17 |
-| Direct host | `ep-dawn-forest-d8ffu38j.database.us-east-2.cloud.databricks.com` (use this — see note) |
+| Direct host | `ep-rough-king-d8jin912.database.us-east-2.cloud.databricks.com` (use this — see note) |
 | Pooled host | `…-pooler…` — do **not** use: the pooler rejects OAuth-token SASL (Postgres `08P01`) |
 | Deployed backend | `https://ghostwriter-backend.fly.dev` (`/health` ok; SP OAuth M2M verified) |
 | Owner role | `tas9117@gmail.com` (`LAKEBASE_USER` for local runs via the `ghostwriter` profile) |
 
 Validated end-to-end on 2026-07-11: a throwaway branch was created from `production`, migrated with
 `scripts/lakebase.sh migrate`, and deleted.
+
+### Lakebase project recreated (2026-12-12)
+
+Production went down because `projects/ghostwriter` had disappeared from the Databricks workspace
+(credential requests returned 404; the Fly machine hit its restart limit). Prior production data
+was not recoverable. The founder chose to recreate it: same project id, PG 17, default branch
+`production`, endpoint `primary`, new direct host above. The `ghostwriter-ci` service principal has
+a non-superuser role with `CREATE` on the database and `ALL` on schema `public`, so the
+deploy workflow migrates from empty **as the SP** and the SP owns the application tables (this
+removes the earlier owner-profile migrate workaround). The demo seed rebuilds on boot.
 
 ### CI credential status (2026-07-11)
 
