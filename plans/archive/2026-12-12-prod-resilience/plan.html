@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production resilience</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Ghostwriter delivery plan</p>
+      <h1>Production resilience — declared provisioning, backups, uptime, restore drill</h1>
+      <p class="meta"><strong>Status:</strong> done<br>
+        <strong>Branch:</strong> <code>chore/prod-resilience</code><br>
+        <strong>Owner:</strong> Thomas (decisions) · Claude Code (implementation)</p>
+    </header>
+
+    <section>
+      <h2>Intent</h2>
+      <p>On 2026-10-18 the Lakebase project <code>projects/ghostwriter</code> disappeared from Databricks with no workspace-audited delete. Production was down for ~8 weeks unnoticed and all writer data was lost (recreated empty 2026-12-12, PR #28). ADR 0002 promises complete history and usable export; that promise currently depends on a single Beta provider with no backup and no alerting.</p>
+      <p>The root cause is provisioning, not missing backups: production infrastructure was created by hand with personal credentials, on an account whose tier/billing nobody checked, with no declared desired state and no drift check. Recreating it today required rediscovering roles, ACLs, grants and hosts from logs. Provisioning comes first; backups and alerting limit the blast radius of whatever provisioning cannot prevent.</p>
+      <p>Outcome: production infrastructure is declared in the repo and reproducible with one idempotent command, drift is detected automatically, losing the database costs at most ~24 hours of data, an outage is noticed within an hour, and restore is proven, not assumed.</p>
+      <p><strong>Out of scope:</strong> changing database provider, point-in-time recovery, multi-region, paging/on-call tooling, per-writer self-serve export changes.</p>
+    </section>
+
+    <section>
+      <h2>Acceptance criteria</h2>
+      <ol>
+        <li><strong>AC0a Account standing:</strong> the Databricks account is on a paid (non-trial) plan with a budget alert; Fly, Cloudflare and Databricks billing contacts and payment methods are current. Recorded in OPERATIONS with renewal/expiry dates.</li>
+        <li><strong>AC0b Declared infrastructure:</strong> one checked-in, idempotent <code>scripts/provision/prod.sh</code> (or Terraform if Thomas prefers) declares and converges: Lakebase project/branch/endpoint settings, SP role + grants + project ACL, Fly app config/secrets names, R2 buckets/lifecycle, GitHub secrets/variables names. Running it twice is a no-op; running it against an empty account rebuilds prod (data aside).</li>
+        <li><strong>AC0c Ownership:</strong> production resources are owned or managed by a service principal / org-level identity, not only Thomas's personal user; Thomas retains admin. No resource depends on an expiring personal session.</li>
+        <li><strong>AC0d Drift check:</strong> a scheduled workflow runs the provisioner in check mode and opens an issue when reality differs from the declaration (including “project missing”).</li>
+        <li><strong>AC0e One-click recovery (added 2026-12-12):</strong> <code>ops-recover-prod.yml</code> converges infra, restores the newest backup only into an empty database, migrates, restarts or redeploys Fly (opening a <code>fly.toml</code> PR on host change), waits for health and runs the drift check.</li>
+        <li><strong>AC1 Nightly backup:</strong> a scheduled GitHub Action produces a compressed, encrypted logical dump of the Lakebase <code>production</code> branch and stores it in a private R2 prefix (<code>backups/lakebase/YYYY-MM-DD.dump.age</code>). Failure fails the run visibly.</li>
+        <li><strong>AC2 Retention:</strong> daily dumps kept 30 days, plus first-of-month kept 12 months; older objects pruned by an R2 lifecycle rule or the job.</li>
+        <li><strong>AC3 Secrets hygiene:</strong> dumps are encrypted with an <code>age</code> public key in CI; the private key is held only by Thomas (and optionally a GitHub secret used only by the restore drill). No plaintext writer data in R2 or Action logs.</li>
+        <li><strong>AC4 Uptime alert:</strong> a scheduled check (every 30 min) of <code>https://ghostwriter-backend.fly.dev/health</code> and <code>https://ghost-writer.studio/</code>; two consecutive failures open (or update) a single labelled GitHub issue, which notifies Thomas by email; recovery auto-comments and closes it.</li>
+        <li><strong>AC5 Restore drill:</strong> a monthly (and manual-dispatch) workflow restores the latest dump into a throwaway Lakebase branch, runs <code>pnpm db:migrate</code> as a no-op check plus row-count sanity queries, records the result, and deletes the branch. A failing drill opens an issue like AC4.</li>
+        <li><strong>AC6 Runbook:</strong> <code>docs/OPERATIONS.md</code> documents manual backup, restore-to-production, and the 2026-10-18 incident; the restore path has been executed once end-to-end against a PR branch.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      <ol>
+        <li>Thomas: confirm in the Databricks account console why the project was removed (trial/credits/Beta) and move to a paid plan with a budget alert. Not automatable.</li>
+        <li>Inventory current prod infra (Lakebase, Fly, Cloudflare Pages/R2, GitHub secrets, Google OAuth) into a single desired-state file; fold the existing ad-hoc scripts (<code>setup-fly-backend-secrets.sh</code>, <code>setup-production-media.sh</code>, <code>public-media/provision-public-bucket.sh</code>, <code>lakebase.sh</code>) behind <code>scripts/provision/prod.sh apply|check</code>.</li>
+        <li>Transfer Lakebase project management to the CI service principal (ACL) and record ownership for every resource.</li>
+        <li>Add <code>.github/workflows/ops-drift-check.yml</code> (daily, check mode, issue on drift).</li>
+        <li>Add <code>scripts/backup/lakebase-dump.sh</code> (pg_dump custom format via <code>scripts/lakebase.sh env production</code> → <code>age</code> → R2 upload via S3 API).</li>
+        <li>Add <code>.github/workflows/ops-db-backup.yml</code> (nightly cron + dispatch) with Postgres 17 client tools.</li>
+        <li>Create R2 prefix/bucket policy and lifecycle rule; add GitHub secrets for an R2 backup-only token and <code>BACKUP_AGE_RECIPIENT</code>.</li>
+        <li>Add <code>.github/workflows/ops-uptime.yml</code> (cron, curl with retries, issue open/close via <code>gh</code>).</li>
+        <li>Add <code>.github/workflows/ops-restore-drill.yml</code> and <code>scripts/backup/restore-drill.sh</code>.</li>
+        <li>Grant the CI service principal read on production (already has role) and confirm <code>pg_dump</code> works with the OAuth token (direct host, not pooler).</li>
+        <li>Docs, ADR, record log.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tests and verification</h2>
+      <ul>
+        <li><code>shellcheck</code> on new scripts; Vitest only if TypeScript helpers are added.</li>
+        <li>Manual dispatch of backup → object present in R2, decrypts locally with Thomas's key, <code>pg_restore --list</code> succeeds.</li>
+        <li>Manual dispatch of restore drill → branch created, restored, counts match production, branch deleted.</li>
+        <li>Uptime: dispatch with a deliberately bad URL input → issue opened; good run → issue closed.</li>
+        <li><code>pnpm verify</code> green; CI green on the PR.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Documentation and ADR impact</h2>
+      <ul>
+        <li>New ADR 0019 — declared production provisioning, backup and recovery (R2 encrypted logical dumps, retention, drill cadence; provider-loss is an accepted failure mode).</li>
+        <li><code>docs/OPERATIONS.md</code>: backup/restore runbook, uptime alert, incident note.</li>
+        <li><code>docs/ARCHITECTURE.md</code>: no change needed — ADR 0019 is operational, not an architecture boundary.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Risks and decisions</h2>
+      <table>
+        <tr><th>Decision</th><th>Recommendation</th><th>Why</th></tr>
+        <tr><td>Provisioning tool</td><td>Idempotent bash provisioner with <code>apply</code>/<code>check</code> over the existing CLIs</td><td>Matches current scripts and CLI-driven ops; Terraform's Databricks Lakebase Beta and Fly providers are less mature. Revisit if infra grows.</td></tr>
+        <tr><td>Backup target</td><td>Existing private R2 account, separate bucket <code>ghostwriter-backups</code></td><td>Different provider from Databricks; no new vendor; cheap.</td></tr>
+        <tr><td>Encryption</td><td><code>age</code> public-key</td><td>CI can encrypt without being able to decrypt.</td></tr>
+        <tr><td>Alert channel</td><td>GitHub issue (email)</td><td>No new service; upgrade later to a pager if needed.</td></tr>
+        <tr><td>Cadence</td><td>Nightly backup, 30-min uptime, monthly drill</td><td>Fits GitHub Actions free minutes; RPO ~24h.</td></tr>
+      </table>
+      <ul>
+        <li>Risk: Lakebase OAuth tokens may reject <code>pg_dump</code> on the pooler — use direct host (already documented).</li>
+        <li>Risk: GitHub scheduled workflows pause after 60 days of repo inactivity and can be delayed; acceptable for now, noted in runbook.</li>
+        <li>Risk: if the account cause (task 1) is not fixed, the new project may be removed again; backups limit the damage but do not prevent it.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Todos</h2>
+      <ul>
+        <li>[x] Thomas accepts plan and decisions (2026-12-12; bash apply/check provisioner)</li>
+        <li>[x] Account standing: Thomas declined paid plan for now (2026-12-12); mitigated by one-click recovery</li>
+        <li>[x] Declared provisioner (apply/check) covering all prod infra</li>
+        <li>[x] SP manages Lakebase project; owns tables</li>
+        <li>[x] Drift-check workflow</li>
+        <li>[x] Backup workflow + R2 + age key (local run ok; first CI run after merge)</li>
+        <li>[x] Uptime workflow (first run after merge)</li>
+        <li>[x] Restore drill executed once locally (45 tables, 31 migrations); CI run after merge</li>
+        <li>[x] ADR 0019, OPERATIONS</li>
+        <li>[x] PR #29, green CI, archive</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

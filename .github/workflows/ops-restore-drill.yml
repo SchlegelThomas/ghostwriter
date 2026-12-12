@@ -1,0 +1,58 @@
+name: Ops — monthly restore drill
+
+# ADR 0019. Runs as the CI service principal. Opens/updates one "prod-restore-drill" issue on failure,
+# closes it on the next success.
+
+on:
+  schedule:
+    - cron: "41 8 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ops-lakebase-backup
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      LAKEBASE_PROJECT_ID: ${{ vars.LAKEBASE_PROJECT_ID }}
+      LAKEBASE_USER: ${{ vars.LAKEBASE_USER }}
+      LAKEBASE_ENDPOINT_ID: ${{ vars.LAKEBASE_ENDPOINT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sudo sh
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 age jq
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Run
+        run: scripts/backup/restore-drill.sh
+      - name: Report
+        if: always()
+        run: |
+          existing="$(gh issue list --label prod-restore-drill --state open --json number -q '.[0].number')"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "${{ job.status }}" != "success" ]]; then
+            gh label create prod-restore-drill --color B60205 2>/dev/null || true
+            if [[ -n "$existing" ]]; then gh issue comment "$existing" --body "Failed again: $url"
+            else gh issue create --title "Restore drill failed" --label prod-restore-drill --body "Run: $url. Runbook: docs/OPERATIONS.md → Backups and restore."; fi
+          elif [[ -n "$existing" ]]; then
+            gh issue close "$existing" --comment "Recovered: $url"
+          fi

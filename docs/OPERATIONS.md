@@ -324,6 +324,50 @@ Both the branch and deploy workflows no-op until secrets/variables are configure
 Validated end-to-end on 2026-07-11: a throwaway branch was created from `production`, migrated with
 `scripts/lakebase.sh migrate`, and deleted.
 
+### Declared production infrastructure (ADR 0019)
+
+Desired state: `infra/prod.json` (names/settings only). Commands:
+
+```bash
+DATABRICKS_PROFILE=ghostwriter scripts/provision/prod.sh check   # read-only, exit 1 on drift
+DATABRICKS_PROFILE=ghostwriter LAKEBASE_OWNER=<owner email> scripts/provision/prod.sh apply
+```
+
+`apply` creates a missing Lakebase project/SP role/ACL/grants and R2 buckets, never deletes, and
+never writes secret values — use `scripts/setup-fly-backend-secrets.sh` /
+`ops-fly-r2-secrets.yml` for those. If the Lakebase endpoint host changes, update `LAKEBASE_HOST`
+in `apps/backend/fly.toml` and merge (deploy migrates from empty). `ops-drift-check.yml` runs the
+check daily and opens/closes one `prod-drift` issue. **Account standing:** Databricks stays on its current (non-paid) plan by founder decision
+(2026-12-12); provider loss is mitigated by backups and `ops-recover-prod.yml`, not prevented.
+
+### Backups, uptime, and restore (ADR 0019)
+
+- **Nightly backup** (`ops-db-backup.yml`, 07:23 UTC): `scripts/backup/lakebase-dump.sh` dumps
+  schemas `public` + `drizzle` of the `production` branch as the CI service principal, encrypts
+  with `age` to `BACKUP_AGE_RECIPIENT` (GitHub variable), and uploads to private R2 bucket
+  `ghostwriter-backups` under `backups/lakebase/daily/` (30 kept) and `monthly/` (12 kept).
+- **Decryption key**: Thomas's `~/.config/ghostwriter/backup-age.key`; also GitHub secret
+  `BACKUP_AGE_IDENTITY` for the drill. Keep an offline copy (password manager). Losing every copy
+  makes backups unreadable.
+- **Restore drill** (`ops-restore-drill.yml`, 2nd of each month): restores the newest dump into a
+  fresh database on a throwaway branch, checks tables/migrations, deletes the branch. The SP role
+  needs `CREATEDB` (declared in `infra/prod.json`).
+- **Uptime** (`ops-uptime.yml`, every 30 min): backend `/health` + web; two failures a minute apart
+  open one `prod-down` issue; recovery closes it. Backup/drill failures open `prod-backup` /
+  `prod-restore-drill` issues. GitHub pauses schedules after 60 days without repo activity.
+- **Restore to production** (manual, destructive — confirm with Thomas first): download and decrypt
+  the chosen dump (`age -d -i <key>`), stop the backend (`fly scale count 0`), create a new database
+  or recreate the project via `scripts/provision/prod.sh apply`, `pg_restore --no-owner
+  --no-privileges -d <db> dump`, then scale back to 1 and verify `/health` and the demo sign-in.
+
+### One-click recovery
+
+GitHub → Actions → **Ops — recover production** → Run workflow (or `gh workflow run
+ops-recover-prod.yml`). It converges infra (`prod.sh apply`), restores the newest backup only if the
+production database is empty, migrates, restarts Fly (or redeploys and opens a `fly.toml` PR if the
+endpoint host changed), waits for `/health`, and runs the drift check. It never overwrites data. Use
+it first for any outage; the manual restore steps above are the fallback.
+
 ### Lakebase project recreated (2026-12-12)
 
 Production went down because `projects/ghostwriter` had disappeared from the Databricks workspace
@@ -500,7 +544,7 @@ grant allowlist columns and story-work MCP origin FK/indexes; flag-gated `/local
 hermetic stdio walkthrough and final `pnpm verify` (1,914 tests / 3 skipped) on uncommitted
 `feat/agent-story-workflow` atop `6cc0455`. **Neither `0029` nor `0030` is production-deployed.**
 **CP7** AC10 original-story browser acceptance is **in progress** (see
-`plans/active/2026-09-12-agent-story-workflow/cp7-original-story-acceptance.md`); epic not complete.
+`plans/archive/2026-09-12-agent-story-workflow/cp7-original-story-acceptance.md`); epic not complete.
 Local hermetic backend on `:8787` may hold the walkthrough project in in-memory PGlite — **restarting
 the process clears that browser-visible state**; serve the latest static web export on `:8081` after
 Reader pagination fixes before rechecking chapters in the browser.

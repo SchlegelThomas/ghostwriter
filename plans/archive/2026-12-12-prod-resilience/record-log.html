@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production resilience — record log</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Record log</p>
+      <h1>Production resilience</h1>
+    </header>
+
+    <article>
+      <h2>2026-12-12 — Incident findings and plan drafted</h2>
+      <ul>
+        <li>Audit (<code>system.access.audit</code>): SP credential minting succeeded daily through 2026-10-17; from 2026-10-18 every request returned NOT_FOUND. No <code>deleteProject</code> by any workspace identity; removal was likely account-level (trial/credits/Beta) — Thomas to confirm.</li>
+        <li>Recreated project 2026-12-12 (PR #28); granted SP <code>CAN_MANAGE</code> on the project plus DB <code>CREATE</code>/schema <code>ALL</code>; deploy migrated from empty as the SP.</li>
+        <li>Demo sign-in and seeded BYOK keys (OpenAI, Anthropic, Google) validated on production and on the local hermetic backend (live providers, keys in gitignored <code>apps/backend/.env.e2e.local</code>).</li>
+        <li>Plan drafted, awaiting Thomas acceptance.</li>
+        <li>Thomas: this is fundamentally a provisioning problem. Plan re-scoped: account standing, declared idempotent provisioner with check mode, SP ownership and drift detection come first (AC0a–d); backups/uptime/drill remain as blast-radius limits.</li>
+      </ul>
+    </article>
+
+    <article>
+      <h2>2026-12-12 — Slice 1: declared provisioner + drift check</h2>
+      <ul>
+        <li>Thomas accepted plan and bash apply/check approach. Databricks account console link sent; account standing pending.</li>
+        <li>Added <code>infra/prod.json</code>, <code>scripts/provision/prod.sh</code>, <code>.github/workflows/ops-drift-check.yml</code>, ADR 0019, OPERATIONS section.</li>
+        <li>Local <code>check</code>: Lakebase (project, host↔fly.toml, SP role, SP CAN_MANAGE), Fly (15 secret names, health) and GitHub (8 secrets, 3 variables) clean. Cloudflare reported unreachable locally (no wrangler login) — CI uses <code>CLOUDFLARE_API_TOKEN</code>. Fixed two false drifts (ACL lookup by project id; wrangler auth failure vs missing bucket).</li>
+        <li>SP ownership: SP has CAN_MANAGE + owns tables via migrate; project owner remains Thomas (admin retained, intended).</li>
+        <li>Next: backups, uptime, restore drill.</li>
+      </ul>
+    </article>
+
+    <article>
+      <h2>2026-12-12 — Slice 2: backups, uptime, restore drill</h2>
+      <ul>
+        <li>Generated age keypair (Thomas holds <code>~/.config/ghostwriter/backup-age.key</code>); set GitHub variable <code>BACKUP_AGE_RECIPIENT</code> and secret <code>BACKUP_AGE_IDENTITY</code>. Created R2 bucket <code>ghostwriter-backups</code>.</li>
+        <li>Dump limited to <code>public</code> + <code>drizzle</code> (Lakebase <code>__db_system</code> schema collides on restore). Drill restores into a fresh database on a throwaway branch; SP role given <code>CREATEDB</code> (declared + checked).</li>
+        <li>Local evidence: backup uploaded (216 KB encrypted); drill restored 45 tables / 31 migrations; drill branch deleted.</li>
+        <li>Workflows <code>ops-db-backup</code>, <code>ops-restore-drill</code>, <code>ops-uptime</code> added; dispatch verification after merge (workflow_dispatch requires default branch).</li>
+      </ul>
+    </article>
+    <article>
+      <h2>2026-12-12 — Closed</h2>
+      <ul>
+        <li>Thomas: no paid Databricks plan for now; close the plan. Asked for a runnable GitHub action to quickly bring prod back → added <code>ops-recover-prod.yml</code> and <code>scripts/backup/restore-into.sh</code> (refuses non-empty targets).</li>
+        <li>Post-merge dispatch of drift check, uptime, backup, restore drill and recovery recorded in the handoff.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>
