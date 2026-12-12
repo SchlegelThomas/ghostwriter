@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production resilience — record log</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Record log</p>
+      <h1>Production resilience</h1>
+    </header>
+
+    <article>
+      <h2>2026-12-12 — Incident findings and plan drafted</h2>
+      <ul>
+        <li>Audit (<code>system.access.audit</code>): SP credential minting succeeded daily through 2026-10-17; from 2026-10-18 every request returned NOT_FOUND. No <code>deleteProject</code> by any workspace identity; removal was likely account-level (trial/credits/Beta) — Thomas to confirm.</li>
+        <li>Recreated project 2026-12-12 (PR #28); granted SP <code>CAN_MANAGE</code> on the project plus DB <code>CREATE</code>/schema <code>ALL</code>; deploy migrated from empty as the SP.</li>
+        <li>Demo sign-in and seeded BYOK keys (OpenAI, Anthropic, Google) validated on production and on the local hermetic backend (live providers, keys in gitignored <code>apps/backend/.env.e2e.local</code>).</li>
+        <li>Plan drafted, awaiting Thomas acceptance.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>

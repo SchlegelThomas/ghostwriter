@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production resilience</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Ghostwriter delivery plan</p>
+      <h1>Production resilience — backups, uptime alert, restore drill</h1>
+      <p class="meta"><strong>Status:</strong> proposed<br>
+        <strong>Branch:</strong> <code>chore/prod-resilience</code><br>
+        <strong>Owner:</strong> Thomas (decisions) · Claude Code (implementation)</p>
+    </header>
+
+    <section>
+      <h2>Intent</h2>
+      <p>On 2026-10-18 the Lakebase project <code>projects/ghostwriter</code> disappeared from Databricks with no workspace-audited delete. Production was down for ~8 weeks unnoticed and all writer data was lost (recreated empty 2026-12-12, PR #28). ADR 0002 promises complete history and usable export; that promise currently depends on a single Beta provider with no backup and no alerting.</p>
+      <p>Outcome: losing the database costs at most ~24 hours of data, an outage is noticed within an hour, and restore is proven, not assumed.</p>
+      <p><strong>Out of scope:</strong> changing database provider, point-in-time recovery, multi-region, paging/on-call tooling, per-writer self-serve export changes.</p>
+    </section>
+
+    <section>
+      <h2>Acceptance criteria</h2>
+      <ol>
+        <li><strong>AC1 Nightly backup:</strong> a scheduled GitHub Action produces a compressed, encrypted logical dump of the Lakebase <code>production</code> branch and stores it in a private R2 prefix (<code>backups/lakebase/YYYY-MM-DD.dump.age</code>). Failure fails the run visibly.</li>
+        <li><strong>AC2 Retention:</strong> daily dumps kept 30 days, plus first-of-month kept 12 months; older objects pruned by an R2 lifecycle rule or the job.</li>
+        <li><strong>AC3 Secrets hygiene:</strong> dumps are encrypted with an <code>age</code> public key in CI; the private key is held only by Thomas (and optionally a GitHub secret used only by the restore drill). No plaintext writer data in R2 or Action logs.</li>
+        <li><strong>AC4 Uptime alert:</strong> a scheduled check (every 30 min) of <code>https://ghostwriter-backend.fly.dev/health</code> and <code>https://ghost-writer.studio/</code>; two consecutive failures open (or update) a single labelled GitHub issue, which notifies Thomas by email; recovery auto-comments and closes it.</li>
+        <li><strong>AC5 Restore drill:</strong> a monthly (and manual-dispatch) workflow restores the latest dump into a throwaway Lakebase branch, runs <code>pnpm db:migrate</code> as a no-op check plus row-count sanity queries, records the result, and deletes the branch. A failing drill opens an issue like AC4.</li>
+        <li><strong>AC6 Runbook:</strong> <code>docs/OPERATIONS.md</code> documents manual backup, restore-to-production, and the 2026-10-18 incident; the restore path has been executed once end-to-end against a PR branch.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      <ol>
+        <li>Thomas: confirm in the Databricks account console why the project was removed (trial/credits/Beta) and fix the account cause. Not automatable.</li>
+        <li>Add <code>scripts/backup/lakebase-dump.sh</code> (pg_dump custom format via <code>scripts/lakebase.sh env production</code> → <code>age</code> → R2 upload via S3 API).</li>
+        <li>Add <code>.github/workflows/ops-db-backup.yml</code> (nightly cron + dispatch) with Postgres 17 client tools.</li>
+        <li>Create R2 prefix/bucket policy and lifecycle rule; add GitHub secrets for an R2 backup-only token and <code>BACKUP_AGE_RECIPIENT</code>.</li>
+        <li>Add <code>.github/workflows/ops-uptime.yml</code> (cron, curl with retries, issue open/close via <code>gh</code>).</li>
+        <li>Add <code>.github/workflows/ops-restore-drill.yml</code> and <code>scripts/backup/restore-drill.sh</code>.</li>
+        <li>Grant the CI service principal read on production (already has role) and confirm <code>pg_dump</code> works with the OAuth token (direct host, not pooler).</li>
+        <li>Docs, ADR, record log.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tests and verification</h2>
+      <ul>
+        <li><code>shellcheck</code> on new scripts; Vitest only if TypeScript helpers are added.</li>
+        <li>Manual dispatch of backup → object present in R2, decrypts locally with Thomas's key, <code>pg_restore --list</code> succeeds.</li>
+        <li>Manual dispatch of restore drill → branch created, restored, counts match production, branch deleted.</li>
+        <li>Uptime: dispatch with a deliberately bad URL input → issue opened; good run → issue closed.</li>
+        <li><code>pnpm verify</code> green; CI green on the PR.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Documentation and ADR impact</h2>
+      <ul>
+        <li>New ADR 0019 — production database backup and recovery (R2 encrypted logical dumps, retention, drill cadence; provider-loss is an accepted failure mode).</li>
+        <li><code>docs/OPERATIONS.md</code>: backup/restore runbook, uptime alert, incident note.</li>
+        <li><code>docs/ARCHITECTURE.md</code>: reference ADR 0019 under storage.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Risks and decisions</h2>
+      <table>
+        <tr><th>Decision</th><th>Recommendation</th><th>Why</th></tr>
+        <tr><td>Backup target</td><td>Existing private R2 account, separate bucket <code>ghostwriter-backups</code></td><td>Different provider from Databricks; no new vendor; cheap.</td></tr>
+        <tr><td>Encryption</td><td><code>age</code> public-key</td><td>CI can encrypt without being able to decrypt.</td></tr>
+        <tr><td>Alert channel</td><td>GitHub issue (email)</td><td>No new service; upgrade later to a pager if needed.</td></tr>
+        <tr><td>Cadence</td><td>Nightly backup, 30-min uptime, monthly drill</td><td>Fits GitHub Actions free minutes; RPO ~24h.</td></tr>
+      </table>
+      <ul>
+        <li>Risk: Lakebase OAuth tokens may reject <code>pg_dump</code> on the pooler — use direct host (already documented).</li>
+        <li>Risk: GitHub scheduled workflows pause after 60 days of repo inactivity and can be delayed; acceptable for now, noted in runbook.</li>
+        <li>Risk: if the account cause (task 1) is not fixed, the new project may be removed again; backups limit the damage but do not prevent it.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Todos</h2>
+      <ul>
+        <li>[ ] Thomas accepts plan and the four decisions above</li>
+        <li>[ ] Thomas confirms Databricks account cause</li>
+        <li>[ ] Backup workflow + R2 + age key</li>
+        <li>[ ] Uptime workflow</li>
+        <li>[ ] Restore drill workflow, executed once</li>
+        <li>[ ] ADR 0019, OPERATIONS, ARCHITECTURE</li>
+        <li>[ ] PR, green CI, archive</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
