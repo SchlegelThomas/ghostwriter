@@ -20,6 +20,7 @@
         <li>Recreated project 2026-12-12 (PR #28); granted SP <code>CAN_MANAGE</code> on the project plus DB <code>CREATE</code>/schema <code>ALL</code>; deploy migrated from empty as the SP.</li>
         <li>Demo sign-in and seeded BYOK keys (OpenAI, Anthropic, Google) validated on production and on the local hermetic backend (live providers, keys in gitignored <code>apps/backend/.env.e2e.local</code>).</li>
         <li>Plan drafted, awaiting Thomas acceptance.</li>
+        <li>Thomas: this is fundamentally a provisioning problem. Plan re-scoped: account standing, declared idempotent provisioner with check mode, SP ownership and drift detection come first (AC0a–d); backups/uptime/drill remain as blast-radius limits.</li>
       </ul>
     </article>
   </main>

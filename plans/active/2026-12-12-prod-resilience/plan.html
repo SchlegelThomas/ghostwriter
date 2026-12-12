@@ -10,7 +10,7 @@
   <main>
     <header>
       <p class="eyebrow">Ghostwriter delivery plan</p>
-      <h1>Production resilience — backups, uptime alert, restore drill</h1>
+      <h1>Production resilience — declared provisioning, backups, uptime, restore drill</h1>
       <p class="meta"><strong>Status:</strong> proposed<br>
         <strong>Branch:</strong> <code>chore/prod-resilience</code><br>
         <strong>Owner:</strong> Thomas (decisions) · Claude Code (implementation)</p>
@@ -19,13 +19,18 @@
     <section>
       <h2>Intent</h2>
       <p>On 2026-10-18 the Lakebase project <code>projects/ghostwriter</code> disappeared from Databricks with no workspace-audited delete. Production was down for ~8 weeks unnoticed and all writer data was lost (recreated empty 2026-12-12, PR #28). ADR 0002 promises complete history and usable export; that promise currently depends on a single Beta provider with no backup and no alerting.</p>
-      <p>Outcome: losing the database costs at most ~24 hours of data, an outage is noticed within an hour, and restore is proven, not assumed.</p>
+      <p>The root cause is provisioning, not missing backups: production infrastructure was created by hand with personal credentials, on an account whose tier/billing nobody checked, with no declared desired state and no drift check. Recreating it today required rediscovering roles, ACLs, grants and hosts from logs. Provisioning comes first; backups and alerting limit the blast radius of whatever provisioning cannot prevent.</p>
+      <p>Outcome: production infrastructure is declared in the repo and reproducible with one idempotent command, drift is detected automatically, losing the database costs at most ~24 hours of data, an outage is noticed within an hour, and restore is proven, not assumed.</p>
       <p><strong>Out of scope:</strong> changing database provider, point-in-time recovery, multi-region, paging/on-call tooling, per-writer self-serve export changes.</p>
     </section>
 
     <section>
       <h2>Acceptance criteria</h2>
       <ol>
+        <li><strong>AC0a Account standing:</strong> the Databricks account is on a paid (non-trial) plan with a budget alert; Fly, Cloudflare and Databricks billing contacts and payment methods are current. Recorded in OPERATIONS with renewal/expiry dates.</li>
+        <li><strong>AC0b Declared infrastructure:</strong> one checked-in, idempotent <code>scripts/provision/prod.sh</code> (or Terraform if Thomas prefers) declares and converges: Lakebase project/branch/endpoint settings, SP role + grants + project ACL, Fly app config/secrets names, R2 buckets/lifecycle, GitHub secrets/variables names. Running it twice is a no-op; running it against an empty account rebuilds prod (data aside).</li>
+        <li><strong>AC0c Ownership:</strong> production resources are owned or managed by a service principal / org-level identity, not only Thomas's personal user; Thomas retains admin. No resource depends on an expiring personal session.</li>
+        <li><strong>AC0d Drift check:</strong> a scheduled workflow runs the provisioner in check mode and opens an issue when reality differs from the declaration (including “project missing”).</li>
         <li><strong>AC1 Nightly backup:</strong> a scheduled GitHub Action produces a compressed, encrypted logical dump of the Lakebase <code>production</code> branch and stores it in a private R2 prefix (<code>backups/lakebase/YYYY-MM-DD.dump.age</code>). Failure fails the run visibly.</li>
         <li><strong>AC2 Retention:</strong> daily dumps kept 30 days, plus first-of-month kept 12 months; older objects pruned by an R2 lifecycle rule or the job.</li>
         <li><strong>AC3 Secrets hygiene:</strong> dumps are encrypted with an <code>age</code> public key in CI; the private key is held only by Thomas (and optionally a GitHub secret used only by the restore drill). No plaintext writer data in R2 or Action logs.</li>
@@ -38,7 +43,10 @@
     <section>
       <h2>Tasks</h2>
       <ol>
-        <li>Thomas: confirm in the Databricks account console why the project was removed (trial/credits/Beta) and fix the account cause. Not automatable.</li>
+        <li>Thomas: confirm in the Databricks account console why the project was removed (trial/credits/Beta) and move to a paid plan with a budget alert. Not automatable.</li>
+        <li>Inventory current prod infra (Lakebase, Fly, Cloudflare Pages/R2, GitHub secrets, Google OAuth) into a single desired-state file; fold the existing ad-hoc scripts (<code>setup-fly-backend-secrets.sh</code>, <code>setup-production-media.sh</code>, <code>public-media/provision-public-bucket.sh</code>, <code>lakebase.sh</code>) behind <code>scripts/provision/prod.sh apply|check</code>.</li>
+        <li>Transfer Lakebase project management to the CI service principal (ACL) and record ownership for every resource.</li>
+        <li>Add <code>.github/workflows/ops-drift-check.yml</code> (daily, check mode, issue on drift).</li>
         <li>Add <code>scripts/backup/lakebase-dump.sh</code> (pg_dump custom format via <code>scripts/lakebase.sh env production</code> → <code>age</code> → R2 upload via S3 API).</li>
         <li>Add <code>.github/workflows/ops-db-backup.yml</code> (nightly cron + dispatch) with Postgres 17 client tools.</li>
         <li>Create R2 prefix/bucket policy and lifecycle rule; add GitHub secrets for an R2 backup-only token and <code>BACKUP_AGE_RECIPIENT</code>.</li>
@@ -63,7 +71,7 @@
     <section>
       <h2>Documentation and ADR impact</h2>
       <ul>
-        <li>New ADR 0019 — production database backup and recovery (R2 encrypted logical dumps, retention, drill cadence; provider-loss is an accepted failure mode).</li>
+        <li>New ADR 0019 — declared production provisioning, backup and recovery (R2 encrypted logical dumps, retention, drill cadence; provider-loss is an accepted failure mode).</li>
         <li><code>docs/OPERATIONS.md</code>: backup/restore runbook, uptime alert, incident note.</li>
         <li><code>docs/ARCHITECTURE.md</code>: reference ADR 0019 under storage.</li>
       </ul>
@@ -73,6 +81,7 @@
       <h2>Risks and decisions</h2>
       <table>
         <tr><th>Decision</th><th>Recommendation</th><th>Why</th></tr>
+        <tr><td>Provisioning tool</td><td>Idempotent bash provisioner with <code>apply</code>/<code>check</code> over the existing CLIs</td><td>Matches current scripts and CLI-driven ops; Terraform's Databricks Lakebase Beta and Fly providers are less mature. Revisit if infra grows.</td></tr>
         <tr><td>Backup target</td><td>Existing private R2 account, separate bucket <code>ghostwriter-backups</code></td><td>Different provider from Databricks; no new vendor; cheap.</td></tr>
         <tr><td>Encryption</td><td><code>age</code> public-key</td><td>CI can encrypt without being able to decrypt.</td></tr>
         <tr><td>Alert channel</td><td>GitHub issue (email)</td><td>No new service; upgrade later to a pager if needed.</td></tr>
@@ -89,7 +98,10 @@
       <h2>Todos</h2>
       <ul>
         <li>[ ] Thomas accepts plan and the four decisions above</li>
-        <li>[ ] Thomas confirms Databricks account cause</li>
+        <li>[ ] Thomas confirms Databricks account cause; paid plan + budget alert</li>
+        <li>[ ] Declared provisioner (apply/check) covering all prod infra</li>
+        <li>[ ] SP ownership/management of prod resources</li>
+        <li>[ ] Drift-check workflow</li>
         <li>[ ] Backup workflow + R2 + age key</li>
         <li>[ ] Uptime workflow</li>
         <li>[ ] Restore drill workflow, executed once</li>
