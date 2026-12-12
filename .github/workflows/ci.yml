@@ -20,7 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [typecheck, lint, test]
+        include:
+          - { task: typecheck, run: pnpm typecheck }
+          - { task: lint, run: pnpm lint }
+          - { task: test 1/2, run: pnpm test --shard=1/2 }
+          - { task: test 2/2, run: pnpm test --shard=2/2 }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,7 +33,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm ${{ matrix.task }}
+      - run: ${{ matrix.run }}
 
   checks:
     if: always()
