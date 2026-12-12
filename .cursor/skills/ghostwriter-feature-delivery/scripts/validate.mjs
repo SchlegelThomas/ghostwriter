@@ -52,7 +52,11 @@ const requiredSkillText = [
   "browser walkthrough",
   "## Parallel work",
   "## Delegated-task return shape",
-  "stop reason"
+  "stop reason",
+  "## Claude Code runtime adaptation",
+  "GHOSTWRITER_ROUTE=claude-opus ESCALATION_REASON=<reason>",
+  "## Improve this skill (mandatory, recursive)",
+  "Token efficiency first"
 ];
 for (const text of requiredSkillText) {
   if (!source.includes(text)) {
@@ -114,6 +118,16 @@ for (const retired of retiredAgents) {
   } catch {
     // expected missing
   }
+}
+
+try {
+  const linked = await readFile(
+    resolve(repositoryRoot, ".claude/skills/ghostwriter-feature-delivery/SKILL.md"),
+    "utf8"
+  );
+  if (linked !== source) failures.push(".claude/skills link does not resolve to this SKILL.md.");
+} catch {
+  failures.push("Claude Code skill link .claude/skills/ghostwriter-feature-delivery is missing.");
 }
 
 const rulePath = resolve(repositoryRoot, ".cursor/rules/feature-delivery.mdc");

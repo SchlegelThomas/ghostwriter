@@ -5,8 +5,10 @@ description: Delivers Ghostwriter product features and epics in vertical checkpo
 
 # Ghostwriter Feature Delivery
 
-Use this skill for meaningful Ghostwriter implementation. It supplements `AGENTS.md`; repository
-rules, accepted ADRs, and explicit user direction remain authoritative.
+Use this skill for meaningful Ghostwriter implementation in Cursor, Codex, or Claude Code. It
+supplements `AGENTS.md`; repository rules, accepted ADRs, and explicit user direction remain
+authoritative. This skill must be recursively self-improved after every piece of feature work
+whenever token usage was not optimized (see “Improve this skill”).
 
 Trivial fixes (typos, one-liners) do not need this skill or a plan.
 
@@ -105,6 +107,39 @@ marker and `GHOSTWRITER_EFFORT=medium|high` matching the actual tool arguments. 
 pins below remain unchanged for Cursor; these Codex markers are audit metadata for native
 collaboration, not a claim that Cursor hook validation executed. All other checkpoint, ownership,
 verification, human-apply and post-user-verification Playwright gates remain in force.
+
+## Claude Code runtime adaptation
+
+Claude Code discovers this skill through the `.claude/skills/ghostwriter-feature-delivery`
+symlink (invoke with the Skill tool or `/ghostwriter-feature-delivery`). Cursor pins and the
+`subagentStart` hook do not run in Claude Code; the ladder maps to the Agent tool's `model`
+parameter instead. Never claim Composer, Grok or GPT ran in Claude Code.
+
+| Cursor route | Claude Code equivalent | Marker |
+|---|---|---|
+| `explore` read-only digs | `Explore` agent (`haiku`), breadth stated in the prompt | `GHOSTWRITER_ROUTE=claude-haiku` |
+| Composer fast / standard | `general-purpose` agent, `model: "haiku"` for routine, `"sonnet"` for ordinary slices | `GHOSTWRITER_ROUTE=claude-haiku` or `claude-sonnet` |
+| Grok high-fast | `general-purpose`, `model: "sonnet"` | `GHOSTWRITER_ROUTE=claude-sonnet` |
+| Escalate Opus / GPT | `general-purpose`, `model: "opus"` | `GHOSTWRITER_ROUTE=claude-opus ESCALATION_REASON=<reason>` |
+
+Claude Code markers are audit metadata matching the actual `model` argument; log them with the
+evidence. All checkpoint, ownership, human-apply and Playwright gates remain in force.
+
+Token discipline in Claude Code (the parent context is the scarcest resource):
+
+- Do lookups of a handful of tool calls inline; delegate only multi-file research, independent
+  parallel slices, or work whose file dumps should not enter the parent context.
+- Launch independent agents in one message; leave them in the background and do not poll.
+  Do not redo work a delegate owns.
+- Parallel writers on disjoint files may use `isolation: "worktree"`; one writer per version domain
+  still applies. Brief each agent as a peer: outcome, files, non-goals, focused command, return shape.
+- Read only the file ranges you need; do not re-read a file you just edited.
+- Prefer focused commands (`pnpm --filter <pkg> exec vitest run <file>`) and run long `pnpm verify`
+  with `run_in_background`, continuing bounded work meanwhile.
+- The `Workflow` tool (multi-agent orchestration) requires explicit user opt-in; never assume it.
+- Browser walkthroughs use the `run` skill and Claude in Chrome or the built-in browser skill.
+- The git stash stack is shared across worktrees: use WIP commits, never bare `git stash`.
+- The plan `record-log.html` is project memory; do not duplicate it into Claude memory files.
 
 ## Delegation ladder
 
@@ -279,14 +314,22 @@ Only commit when the user has authorized commits for the current effort.
 - Verify the worktree and staged diff before committing.
 - Do not push, open a PR, merge, or deploy unless separately authorized.
 
-## Improve this skill
+## Improve this skill (mandatory, recursive)
 
-After every checkpoint:
+This skill is a living harness. After **every** checkpoint or bounded piece of feature work, run a
+short retro before starting the next slice, and treat the retro itself as subject to improvement:
 
-1. Note repeated friction, missed context, weak tests, or a coherence defect.
-2. Decide whether the fix belongs in code, plan templates, repository rules, or this skill.
-3. Update this skill only with reusable guidance; move detail to the reference checklist.
-4. Validate the skill and record the harness change in the active feature log.
+1. **Token efficiency first.** Ask whether tokens were spent well: redundant reads or
+   re-verification, delegates that thrashed or duplicated parent work, oversized prompts or
+   returns, full suites where a focused check sufficed, polling, or context that should have been
+   delegated. If usage was not optimized, the skill **must** be updated before continuing.
+2. Note repeated friction, missed context, weak tests, or a coherence defect.
+3. Decide whether the fix belongs in code, plan templates, repository rules, or this skill.
+4. Update this skill only with reusable guidance; move detail to the reference checklist. Prefer
+   deleting or tightening text over adding it, and keep it under the validator's line budget.
+5. Run `node .cursor/skills/ghostwriter-feature-delivery/scripts/validate.mjs` and record the
+   harness change (what was wasted, what changed) in the active feature log.
+6. Improve this procedure too when a retro shows it missed waste or cost more than it saved.
 
 Do not turn one feature’s implementation detail into permanent process.
 

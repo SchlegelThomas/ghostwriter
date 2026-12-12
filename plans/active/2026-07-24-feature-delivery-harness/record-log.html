@@ -14,6 +14,16 @@
     </header>
 
     <article>
+      <h2>2026-12-12 — Claude Code adaptation and recursive self-improvement</h2>
+      <ul>
+        <li>Thomas directed: optimize the skill for Claude Code and make continuous recursive self-improvement mandatory whenever token usage is not optimized.</li>
+        <li>Added “Claude Code runtime adaptation”: ladder mapped to Agent <code>model</code> (haiku/sonnet/opus) with <code>GHOSTWRITER_ROUTE=claude-*</code> audit markers, token-discipline rules, worktree isolation, Workflow opt-in, shared-stash warning.</li>
+        <li>Rewrote “Improve this skill” as a mandatory per-checkpoint retro led by token efficiency; the procedure itself is improvable.</li>
+        <li>Added <code>.claude/skills/ghostwriter-feature-delivery</code> symlink; validator checks it and the new sections. <code>validate.mjs</code> passes (348 lines).</li>
+      </ul>
+    </article>
+
+    <article>
       <h2>2026-07-24 — Plan accepted</h2>
       <p>Founder accepted harness recommendations: mandatory skill for features/epics, parallel-work matrix, careful model defaults, delegated completeness contract, and plain wording with skill rename to <code>ghostwriter-feature-delivery</code>. Branch <code>chore/feature-delivery-harness</code>.</p>
     </article>
