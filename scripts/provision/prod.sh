@@ -22,6 +22,7 @@ DRIFT=()
 ok() { echo "  ok    $*"; }
 drift() { echo "  DRIFT $*"; DRIFT+=("$*"); }
 spec() { node -e "const s=require('$SPEC');const v=$1;console.log(Array.isArray(v)?v.join('\n'):v)"; }
+fly() { if command -v fly >/dev/null 2>&1; then command fly "$@"; else flyctl "$@"; fi; }
 db() { if [[ -n "${DATABRICKS_PROFILE:-}" ]]; then databricks "$@" -p "$DATABRICKS_PROFILE"; else databricks "$@"; fi; }
 
 PROJECT="$(spec s.lakebase.project)"; BRANCH="$(spec s.lakebase.branch)"; ENDPOINT="$(spec s.lakebase.endpoint)"
