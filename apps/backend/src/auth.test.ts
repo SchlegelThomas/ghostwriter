@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import {
   toRepositoryDatabase,
   verification
@@ -20,9 +19,8 @@ afterEach(async () => {
 
 describe("Better Auth gateway", () => {
   it("starts a Google OAuth flow with database-backed state", async () => {
-    const { db, close } = createPgliteDatabase();
+    const { db, close } = await createMigratedPgliteDatabase();
     closers.push(close);
-    await migratePgliteRepositoryDatabase(db);
     const gateway = createBetterAuthGateway(toRepositoryDatabase(db), {
       baseUrl: "http://localhost:8787",
       secret: "test-secret-that-is-at-least-thirty-two-characters",

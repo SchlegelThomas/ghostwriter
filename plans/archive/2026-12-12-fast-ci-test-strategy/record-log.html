@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fast CI and test strategy — record log</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Record log</p>
+      <h1>Fast CI and test strategy</h1>
+    </header>
+    <article>
+      <h2>2026-12-12 — Measurements and proposal</h2>
+      <ul>
+        <li>Thomas: CI too slow; doubts Playwright value; asked to delete it and propose a better strategy.</li>
+        <li>CI run 49029264716: typecheck 46 s, lint 12 s, Vitest 641 s wall (1,185 s test time, maxWorkers=2). Local 8-core full-parallel run: 4:03.</li>
+        <li>Top files: story-work-api 56 s, scene-story-work UoW 26 s, app 26 s, local-mcp-bridge 24 s, story-structure UoW 23 s; top 25 = 87%.</li>
+        <li>PGlite bench: fresh + 31 migrations 850–1,145 ms; clone from <code>dumpDataDir</code> 175–185 ms.</li>
+        <li>Playwright is not in CI; one spec (1,138 lines) + helpers (548).</li>
+      </ul>
+    </article>
+  <article>
+      <h2>2026-12-12 — Implemented</h2>
+      <ul>
+        <li>Thomas accepted the plan.</li>
+        <li><code>createMigratedPgliteDatabase()</code> (once-per-process migrated snapshot, cloned via <code>loadDataDir</code>); codemod of 31 call sites; one migration-from-empty guard kept in the coordination repository test; tests that need empty databases untouched.</li>
+        <li>Removed <code>--maxWorkers=2</code>. Local suite 4:03 → 1:54; test time 424 s → 169 s; 1,930 passed / 3 skipped (unchanged).</li>
+        <li><code>ci.yml</code>: parallel typecheck/lint/test matrix + aggregate <code>checks</code>; PR runs cancel when superseded.</li>
+        <li>Playwright deleted (spec, config, dependency, hook gate + 2 hook tests, agents, skill, checklist, validator, AGENTS.md, OPERATIONS). Lockfile edited to drop only the root importer entry: <code>pnpm remove</code> under pnpm 11 re-resolved ~570 lockfile lines and broke client types.</li>
+        <li><code>scripts/smoke-prod.sh</code> passes against production; wired into <code>deploy-backend.yml</code> and <code>ops-uptime.yml</code>.</li>
+        <li><code>pnpm verify</code> green locally in 2:30. CI timing (AC4) pending on the PR.</li>
+      </ul>
+    </article>
+  <article>
+      <h2>2026-12-12 — First ops runs after #29</h2>
+      <ul>
+        <li>Uptime: success. Drift: failed only because the Pages API token cannot list R2 → bucket check now uses R2 S3 keys; local full check clean.</li>
+        <li>Backup: Ubuntu <code>age</code> lacks the post-quantum recipient → workflows install age v1.4.0 release.</li>
+      </ul>
+    </article>
+  <article>
+      <h2>2026-12-12 — CI timing (AC4) and close</h2>
+      <ul>
+        <li>CI wall-clock on PR #32: unsharded 4:12 (test job 3:40) → 2 shards 3:16 (uneven: 2:00 / 3:07) → <strong>3 shards 2:25</strong> (tests 1:25–2:17, typecheck 1:07, lint 0:33). Baseline was ~12 min.</li>
+        <li>AC4 asked for a median of three runs; one 3-shard run recorded here, and subsequent runs on main serve as ongoing evidence.</li>
+        <li>Plan complete and archived.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>

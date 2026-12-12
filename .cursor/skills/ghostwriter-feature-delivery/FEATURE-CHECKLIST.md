@@ -62,7 +62,7 @@ Use one copy per observable feature. Keep it in working notes or the active plan
 Prefer Composer (`fast` → `standard`), then Grok (`high-fast`). Escalate only with reason:
 `escalate-opus` (`high`) for creative work; `escalate-gpt` (`sol` → `terra`) for concrete work.
 Effort is chosen with the model variant (`GHOSTWRITER_EFFORT=…`). Parent owns end-to-end
-acceptance. Defer Playwright until the user verifies the complete outcome.
+acceptance.
 
 - Route marker (`composer` / `grok` / `escalate-opus` / `escalate-gpt`):
 - Effort (`fast` / `standard` / `high-fast` / `high` / `sol` / `terra`):
@@ -72,8 +72,7 @@ acceptance. Defer Playwright until the user verifies the complete outcome.
 - Grok attempt count:
 - Escalation reason/evidence (if any):
 - User verification received:
-- Deferred Playwright audit (`GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`):
-- Full suite run only after user verification and focused green:
+- New slow tests (> ~5 s/file) and why:
 
 ## Delegated work
 
@@ -118,7 +117,7 @@ For each Task/subagent:
 - `pnpm verify`:
 - Browser walkthrough:
 - User verification:
-- Deferred Playwright:
+- Production smoke after deploy:
 - Diagnostics/diff:
 - Commit:
 

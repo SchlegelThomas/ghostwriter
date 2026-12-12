@@ -13,7 +13,7 @@ import {
   storyWorkCoordinationId
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresMcpGrantRepository } from "./postgres-mcp-grant-repository.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
 import { user } from "./schema.js";
@@ -35,9 +35,8 @@ afterEach(async () => {
 });
 
 async function openRepo() {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Grant Owner",

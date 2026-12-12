@@ -28,7 +28,7 @@ import {
 } from "@ghostwriter/core";
 import { sql } from "drizzle-orm";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresCanvasRepository } from "./postgres-canvas-repository.js";
 import { createPostgresCaptureDocumentRepository } from "./postgres-capture-document-repository.js";
 import { createPostgresCaptureScenePromotionUnitOfWork } from "./postgres-capture-scene-promotion.js";
@@ -80,9 +80,8 @@ async function setup(
     unitOfWork: CaptureScenePromotionUnitOfWork
   ) => CaptureScenePromotionUnitOfWork
 ) {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,

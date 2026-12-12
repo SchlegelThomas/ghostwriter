@@ -34,7 +34,7 @@ import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
 } from "./postgres-agent-foundation-repository.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
 import { createPostgresStoryCheckReviewUnitOfWork } from "./postgres-story-check-review-uow.js";
 import { createPostgresStoryWorkAssignmentRepository } from "./postgres-story-work-repository.js";
@@ -141,9 +141,8 @@ async function createHarness(options?: {
   const payload = options?.payload ?? basePayload();
   const workflowId = options?.workflowId ?? STORY_CHECK_CONTINUITY_WORKFLOW_ID;
 
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Check Review Owner",

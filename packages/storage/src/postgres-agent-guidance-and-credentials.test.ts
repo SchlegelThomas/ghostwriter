@@ -25,7 +25,7 @@ import {
   type ProviderCredentialRepository
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import {
   createPostgresAccountAiCollaborationProfileRepository,
   createPostgresProjectAgentInstructionsRepository,
@@ -85,9 +85,8 @@ function sampleEnvelope(
 }
 
 async function setupPostgresGuidance() {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,

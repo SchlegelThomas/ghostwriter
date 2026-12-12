@@ -21,7 +21,7 @@ import {
   type DomainIdKind
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresAgentProposalRepository, createPostgresAgentRunRepository, createPostgresContextReceiptRepository } from "./postgres-agent-foundation-repository.js";
 import { createPostgresCharacterStoryWorkGenerationUnitOfWork } from "./postgres-character-story-work-generation-uow.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
@@ -57,9 +57,8 @@ afterEach(async () => {
 });
 
 async function createHarness() {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Character Generation Owner",

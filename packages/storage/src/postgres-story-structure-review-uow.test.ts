@@ -35,7 +35,7 @@ import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
 } from "./postgres-agent-foundation-repository.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
 import { createPostgresStoryStructureStoryWorkReviewUnitOfWork } from "./postgres-story-structure-review-uow.js";
 import { createPostgresStoryWorkAssignmentRepository } from "./postgres-story-work-repository.js";
@@ -143,9 +143,8 @@ async function createHarness(options?: {
   const status = options?.status ?? "artifact-ready";
   const payload = options?.payload ?? sampleProposal();
 
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Structure Review Owner",

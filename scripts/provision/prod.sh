@@ -95,14 +95,23 @@ fly_section() {
 
 cloudflare() {
   echo "Cloudflare"
-  local buckets
-  if ! buckets="$(wrangler r2 bucket list 2>/dev/null)"; then
-    drift "cloudflare unreachable (run wrangler login or set CLOUDFLARE_API_TOKEN)"; buckets=""
+  # Prefer the R2 S3 API (account-scoped keys); the Pages API token cannot read R2.
+  local have_s3=0 buckets=""
+  if [[ -n "${R2_ACCESS_KEY_ID:-}" && -n "${R2_SECRET_ACCESS_KEY:-}" && -n "${R2_ACCOUNT_ID:-}" ]] && command -v aws >/dev/null; then
+    have_s3=1
+  elif ! buckets="$(wrangler r2 bucket list 2>/dev/null)"; then
+    drift "cloudflare unreachable (set R2_* keys, run wrangler login, or set CLOUDFLARE_API_TOKEN)"; buckets=""
   else
     buckets="$(awk '/^name:/{print $2}' <<<"$buckets")"
   fi
+  r2() { AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto \
+    aws s3api "$@" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"; }
   while read -r b; do
-    if [[ -z "$buckets" ]]; then continue
+    if (( have_s3 )); then
+      if r2 head-bucket --bucket "$b" >/dev/null 2>&1; then ok "r2 $b"
+      elif [[ "$MODE" == apply ]]; then r2 create-bucket --bucket "$b" >/dev/null && ok "r2 $b created" || drift "r2 $b create failed"
+      else drift "r2 bucket $b missing"; fi
+    elif [[ -z "$buckets" ]]; then continue
     elif grep -qx "$b" <<<"$buckets"; then ok "r2 $b"
     elif [[ "$MODE" == apply ]]; then wrangler r2 bucket create "$b" >/dev/null && ok "r2 $b created" || drift "r2 $b create failed"
     else drift "r2 bucket $b missing"; fi

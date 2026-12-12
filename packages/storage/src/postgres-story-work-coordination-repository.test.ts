@@ -31,7 +31,7 @@ import {
 } from "@ghostwriter/core";
 import { eq, sql } from "drizzle-orm";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, migratePgliteRepositoryDatabase, } from "./pglite.js";
 import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
@@ -237,9 +237,8 @@ function coordination(index = 1): StoryWorkCoordination {
 }
 
 async function setup(options: Readonly<{ seedSceneAssignment?: boolean }> = {}) {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,
@@ -373,6 +372,7 @@ describe("postgres story work coordination repository", () => {
   it("applies migration 0029 from an empty compatible base", async () => {
     const fresh = createPgliteDatabase();
     closers.push(fresh.close);
+    // Deliberately replays every migration from empty (the migration-chain guard).
     await migratePgliteRepositoryDatabase(fresh.db);
     const tables = await fresh.client.query<{ table_name: string }>(`
       select table_name

@@ -13,7 +13,7 @@ import {
 } from "@ghostwriter/core";
 import { eq } from "drizzle-orm";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, } from "./pglite.js";
 import { createPostgresCanvasRepository } from "./postgres-canvas-repository.js";
 import { createPostgresCanvasSceneCreationUnitOfWork } from "./postgres-canvas-scene-creation.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
@@ -49,9 +49,8 @@ async function setup(
     unitOfWork: CanvasSceneCreationUnitOfWork
   ) => CanvasSceneCreationUnitOfWork
 ) {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Canvas Owner",

@@ -48,7 +48,7 @@ const requiredSkillText = [
   "GHOSTWRITER_ROUTE=grok",
   "GHOSTWRITER_ROUTE=escalate-opus ESCALATION_REASON=<reason>",
   "GHOSTWRITER_ROUTE=escalate-gpt ESCALATION_REASON=<reason>",
-  "GHOSTWRITER_PLAYWRIGHT_GATE=user-verified",
+  "createMigratedPgliteDatabase",
   "browser walkthrough",
   "## Parallel work",
   "## Delegated-task return shape",

@@ -7,15 +7,13 @@
     "verify": "echo '[verify] typecheck' && pnpm typecheck && echo '[verify] lint' && pnpm lint && echo '[verify] test' && pnpm test && echo '[verify] done'",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
-    "test": "node --test .cursor/hooks/enforce-delegate-model-routing.test.mjs && vitest run --exclude 'e2e/**' --exclude '.cursor/hooks/**' --maxWorkers=2 --teardownTimeout=20000 --hookTimeout=20000 --testTimeout=30000",
-    "test:e2e": "playwright test",
+    "test": "node --test .cursor/hooks/enforce-delegate-model-routing.test.mjs && vitest run --exclude '.cursor/hooks/**' --teardownTimeout=20000 --hookTimeout=20000 --testTimeout=30000",
     "db:generate": "pnpm --filter @ghostwriter/storage db:generate",
     "db:migrate": "pnpm --filter @ghostwriter/storage db:migrate",
     "lakebase": "./scripts/lakebase.sh"
   },
   "devDependencies": {
     "@eslint/js": "latest",
-    "@playwright/test": "^1.61.1",
     "eslint": "latest",
     "typescript": "^5.9.3",
     "typescript-eslint": "latest",

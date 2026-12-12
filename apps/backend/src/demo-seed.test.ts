@@ -27,9 +27,8 @@ import {
   user
 } from "@ghostwriter/storage";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import { createApp } from "./app.js";
 import { createBetterAuthGateway } from "./auth.js";
 import { createTestAgentProviderRuntime } from "./agent-provider-runtime.js";
@@ -54,9 +53,8 @@ afterEach(async () => {
 });
 
 async function createRealAuthDemoApp(demoSeedEnabled: boolean) {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   testBackendClosers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   const repositoryDatabase = toRepositoryDatabase(db);
   const auth = createBetterAuthGateway(repositoryDatabase, {
     baseUrl: "http://localhost:8787",
@@ -214,9 +212,8 @@ describe("demo seed sign-in", () => {
 
 describe("ensureDemoHarryPotterSeed", () => {
   it("is idempotent and ensures demo membership when the project already exists", async () => {
-    const { db, close } = createPgliteDatabase();
+    const { db, close } = await createMigratedPgliteDatabase();
     testBackendClosers.push(close);
-    await migratePgliteRepositoryDatabase(db);
     await db.insert(user).values({
       id: DEMO_SEED_ACCOUNT.id,
       name: DEMO_SEED_ACCOUNT.name,

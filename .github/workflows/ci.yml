@@ -1,43 +1,48 @@
 name: CI
 
+# Typecheck, lint and tests run as parallel jobs; `checks` aggregates them so branch protection
+# keeps a single required check. Testing strategy: docs/TESTING.md.
+
 on:
   workflow_dispatch:
   pull_request:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  checks:
+  verify:
+    name: ${{ matrix.task }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: typecheck, run: pnpm typecheck }
+          - { task: lint, run: pnpm lint }
+          - { task: test 1/3, run: pnpm test --shard=1/3 }
+          - { task: test 2/3, run: pnpm test --shard=2/3 }
+          - { task: test 3/3, run: pnpm test --shard=3/3 }
     steps:
       - uses: actions/checkout@v4
-
-      # Guard: repo is docs-only until the monorepo is scaffolded.
-      - name: Detect scaffold
-        id: scaffold
-        run: |
-          if [ -f package.json ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "No package.json yet — skipping checks (pre-scaffold repo)."
-          fi
-
       - uses: pnpm/action-setup@v4
-        if: steps.scaffold.outputs.exists == 'true'
-
       - uses: actions/setup-node@v4
-        if: steps.scaffold.outputs.exists == 'true'
         with:
           node-version: 22
           cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
 
-      - name: Install
-        if: steps.scaffold.outputs.exists == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify (typecheck + lint + unit test)
-        if: steps.scaffold.outputs.exists == 'true'
-        run: pnpm verify
-        # Playwright / authenticated browser journeys are local-only for now
-        # (`pnpm test:e2e` after founder verification). CI stays on unit/integration.
+  checks:
+    if: always()
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [[ "${{ needs.verify.result }}" != "success" ]]; then
+            echo "verify jobs: ${{ needs.verify.result }}" >&2
+            exit 1
+          fi

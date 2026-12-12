@@ -33,9 +33,8 @@ import {
   user
 } from "@ghostwriter/storage";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import { createApp } from "./app.js";
 import { createTestAgentProviderRuntime } from "./agent-provider-runtime.js";
 import { createUnavailableCaptureObjectStorage } from "./r2-capture-object-storage.js";
@@ -111,9 +110,8 @@ async function attachmentApp(
     auth?: AuthGateway;
   }>
 ) {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: TEST_SESSION.account.id,
     name: TEST_SESSION.account.name,

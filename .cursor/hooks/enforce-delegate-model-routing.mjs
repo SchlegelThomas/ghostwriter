@@ -64,16 +64,11 @@ const gptModel = /gpt[- ]?5\.6/iu.test(model);
 const mutationVerb =
   "(?:author|write|add|create|implement|rewrite|update|repair|fix|stabili[sz]e|modify|refactor)";
 const workNoun =
-  "(?:tests?|specs?|vitest|playwright|e2e|integration|contracts?|code|implementation|component|module|route|migration|adapter|repository|handler|command|ui|schema)";
+  "(?:tests?|specs?|vitest|integration|contracts?|code|implementation|component|module|route|migration|adapter|repository|handler|command|ui|schema)";
 const looksLikeDelegatedMutation = new RegExp(
   `(?:\\b${mutationVerb}\\b[\\s\\S]{0,120}\\b${workNoun}\\b|\\b${workNoun}\\b[\\s\\S]{0,120}\\b${mutationVerb}\\b)`,
   "iu"
 ).test(task);
-const looksLikePlaywrightMutation =
-  looksLikeDelegatedMutation &&
-  /\b(?:playwright|e2e|end-to-end|browser journey)\b/iu.test(task);
-const playwrightGate =
-  /\bGHOSTWRITER_PLAYWRIGHT_GATE=user-verified\b/u.test(task);
 const hasEscalationReason = /\bESCALATION_REASON=\S/iu.test(task);
 
 if (routeMarkerCount > 1) {
@@ -117,15 +112,6 @@ if (gptType && !gptMarker) {
     permission: "deny",
     user_message:
       "Retry the GPT escalate agent with GHOSTWRITER_ROUTE=escalate-gpt, ESCALATION_REASON=<reason>, and GHOSTWRITER_EFFORT=sol|terra."
-  });
-  process.exit(0);
-}
-
-if (looksLikePlaywrightMutation && !playwrightGate) {
-  respond({
-    permission: "deny",
-    user_message:
-      "Defer Playwright authoring and repair until the user verifies the complete product outcome. Verify checkpoints directly in the browser; after explicit verification retry with GHOSTWRITER_PLAYWRIGHT_GATE=user-verified."
   });
   process.exit(0);
 }

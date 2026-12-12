@@ -86,7 +86,7 @@ local or production acceptance check. The test identity server refuses to start 
 `GHOSTWRITER_E2E=1` and is never part of the production entry point.
 
 Hermetic E2E backend (`apps/backend/src/e2e-server.ts`) defaults to a fake validation and
-structured-completion provider so CI/Playwright never spend tokens. Cover-image preview uses that
+structured-completion provider so tests and the local demo never spend tokens. Cover-image preview uses that
 same injected fake and does **not** require a saved key. Set
 `GHOSTWRITER_E2E_LIVE_OPENAI=1` (with `GHOSTWRITER_E2E=1`) to use live provider adapters for local
 founder checks. For live images/completions, supply BYOK keys either via **Settings** in the app
@@ -97,7 +97,7 @@ or (local only) in gitignored `apps/backend/.env.e2e.local` (see
 - `GHOSTWRITER_E2E_SEED_ANTHROPIC_KEY`
 - `GHOSTWRITER_E2E_SEED_GOOGLE_KEY`
 
-Never commit those keys, and never paste them into chat/logs. Playwright must leave
+Never commit those keys, and never paste them into chat/logs. Automated runs must leave
 `GHOSTWRITER_E2E_LIVE_OPENAI` and all `GHOSTWRITER_E2E_SEED_*_KEY` vars unset.
 
 On boot, the hermetic server seeds a **Harry Potter** multi-book project for the E2E writer
@@ -248,10 +248,10 @@ export, and deploys it to the Pages production environment. No manual production
 
 ### CI — every PR and push to main
 
-`.github/workflows/ci.yml` runs `pnpm verify` (typecheck + lint + unit/integration tests only).
-Playwright browser journeys (`pnpm test:e2e`) stay local and are not required for merge. Merging
-requires green CI. Both workflows are guarded to no-op until the monorepo is scaffolded
-(they check for `package.json`), so they won't fail on docs-only work in the meantime.
+`.github/workflows/ci.yml` runs `typecheck`, `lint` and three test shards as parallel jobs (~2.5 min); the aggregate
+`checks` job is the required check. Superseded PR runs are cancelled. There are no browser E2E
+scripts (ADR 0020); see `docs/TESTING.md`. After each backend deploy and in the uptime job,
+`scripts/smoke-prod.sh` checks health, demo sign-in and authenticated reads in production.
 
 Storage and backend tests run against **PGlite** (in-process Postgres), so `pnpm verify` needs no
 database or cloud credentials — CI and forks stay green without Databricks access.

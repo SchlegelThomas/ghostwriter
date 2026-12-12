@@ -112,7 +112,7 @@ test("allows escalate-gpt with reason on GPT 5.6", async () => {
   await expectPermission(
     {
       task:
-        "GHOSTWRITER_ROUTE=escalate-gpt GHOSTWRITER_PLAYWRIGHT_GATE=user-verified ESCALATION_REASON=lease-version-race Stabilize authenticated-project-crud Playwright spec.",
+        "GHOSTWRITER_ROUTE=escalate-gpt ESCALATION_REASON=lease-version-race Stabilize the scene lease version race in the repository.",
       subagent_type: "escalate-gpt",
       subagent_model: "gpt-5.6-sol-medium",
     },
@@ -136,7 +136,7 @@ test("denies escalate-gpt without escalation reason", async () => {
   const result = await expectPermission(
     {
       task:
-        "GHOSTWRITER_ROUTE=escalate-gpt GHOSTWRITER_PLAYWRIGHT_GATE=user-verified Stabilize authenticated-project-crud Playwright spec.",
+        "GHOSTWRITER_ROUTE=escalate-gpt Stabilize the scene lease version race in the repository.",
       subagent_type: "escalate-gpt",
       subagent_model: "gpt-5.6-sol-medium",
     },
@@ -206,35 +206,6 @@ test("denies escalate-gpt-terra without terra effort", async () => {
     "deny"
   );
   assert.match(result.user_message, /GHOSTWRITER_EFFORT=terra/i);
-});
-
-test("denies composer Playwright task without user-verified gate", async () => {
-  const result = await expectPermission(
-    {
-      task:
-        "GHOSTWRITER_ROUTE=composer Repair story-trail-quick-build Playwright spec.",
-      subagent_type: "delegate-composer",
-      subagent_model: "composer-2.5-fast",
-    },
-    "deny"
-  );
-  assert.match(
-    result.user_message,
-    /Defer Playwright authoring and repair until the user verifies/i
-  );
-  assert.match(result.user_message, /GHOSTWRITER_PLAYWRIGHT_GATE=user-verified/i);
-});
-
-test("allows composer Playwright task with user-verified gate", async () => {
-  await expectPermission(
-    {
-      task:
-        "GHOSTWRITER_ROUTE=composer GHOSTWRITER_PLAYWRIGHT_GATE=user-verified Repair story-trail-quick-build Playwright spec.",
-      subagent_type: "delegate-composer",
-      subagent_model: "composer-2.5-fast",
-    },
-    "allow"
-  );
 });
 
 test("denies both composer and grok markers", async () => {

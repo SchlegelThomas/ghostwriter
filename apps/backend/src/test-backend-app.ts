@@ -27,9 +27,8 @@ import {
   toRepositoryDatabase
 } from "@ghostwriter/storage";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import { user } from "@ghostwriter/storage";
 import { createApp } from "./app.js";
 import type { CharacterVisualPublicMediaConfig } from "./character-visual-routes.js";
@@ -96,9 +95,8 @@ export async function createSeededBackendApp(
     localMcpBridge?: Readonly<{ enabled: boolean }>;
   }>
 ) {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   testBackendClosers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: TEST_BACKEND_SESSION.account.id,
     name: TEST_BACKEND_SESSION.account.name,

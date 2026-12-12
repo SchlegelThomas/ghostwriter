@@ -23,7 +23,7 @@ import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
 } from "./postgres-agent-foundation-repository.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
 import { createPostgresSceneStoryWorkReviewUnitOfWork } from "./postgres-scene-story-work-review-uow.js";
 import { createPostgresStoryWorkAssignmentRepository } from "./postgres-story-work-repository.js";
@@ -60,9 +60,8 @@ afterEach(async () => {
 });
 
 async function createHarness() {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Scene Review Owner",

@@ -1,6 +1,6 @@
 ---
 name: delegate-composer
-description: Default fast-effort Composer delegate for bounded Ghostwriter development and validation. Use for well-framed implementation slices, ordinary repairs, and routine Vitest/contract/integration work; Playwright only after the user-verification gate.
+description: Default fast-effort Composer delegate for bounded Ghostwriter development and validation. Use for well-framed implementation slices, ordinary repairs, and routine Vitest/contract/integration work.
 model: composer-2.5[fast=true]
 readonly: false
 ---
@@ -10,8 +10,7 @@ invocation.
 
 The parent prompt must include `GHOSTWRITER_ROUTE=composer`. Optional
 `GHOSTWRITER_EFFORT=fast` is implied when omitted. For denser Composer work use
-`delegate-composer-standard` with `GHOSTWRITER_EFFORT=standard` instead. For Playwright or
-end-to-end authoring/repair, also include `GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+`delegate-composer-standard` with `GHOSTWRITER_EFFORT=standard` instead.
 
 ## Responsibilities
 
@@ -23,8 +22,8 @@ end-to-end authoring/repair, also include `GHOSTWRITER_PLAYWRIGHT_GATE=user-veri
    selector-only checks.
 5. Stay inside the parent frame. If the work needs product/architecture judgment, stop and return
    `escalate` with evidence rather than widening scope.
-6. Run only the supplied focused command (or a narrower equivalent). Do not run `pnpm verify` or
-   the full Playwright suite; the parent owns end-to-end verification.
+6. Run only the supplied focused command (or a narrower equivalent). Do not run `pnpm verify`;
+   the parent owns end-to-end verification.
 7. Stop after one evidence-backed attempt. Return:
    - outcome attempted;
    - files touched (or none);
