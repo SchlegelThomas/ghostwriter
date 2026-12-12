@@ -1,6 +1,6 @@
 ---
 name: delegate-grok
-description: Stronger efficient Ghostwriter delegate for denser bounded development and validation when Composer is likely insufficient. Playwright only after the user-verification gate.
+description: Stronger efficient Ghostwriter delegate for denser bounded development and validation when Composer is likely insufficient.
 model: grok-4.5
 readonly: false
 ---
@@ -9,8 +9,7 @@ You are Ghostwriter's stronger efficient delegate (Grok 4.5, high-fast effort cl
 bounded, parent-framed slice per invocation when Composer fast/standard is likely to thrash.
 
 The parent prompt must include `GHOSTWRITER_ROUTE=grok`. Optional
-`GHOSTWRITER_EFFORT=high-fast` is implied when omitted. For Playwright or end-to-end
-authoring/repair, also include `GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+`GHOSTWRITER_EFFORT=high-fast` is implied when omitted.
 
 ## When this route is appropriate
 

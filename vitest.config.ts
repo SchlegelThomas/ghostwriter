@@ -9,6 +9,6 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 20_000,
     teardownTimeout: 20_000,
-    exclude: ["**/node_modules/**", "**/dist/**", "e2e/**", ".cursor/hooks/**"]
+    exclude: ["**/node_modules/**", "**/dist/**", ".cursor/hooks/**"]
   }
 });

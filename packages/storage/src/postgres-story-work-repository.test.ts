@@ -30,7 +30,7 @@ import {
 } from "@ghostwriter/core";
 import { eq, sql } from "drizzle-orm";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, } from "./pglite.js";
 import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
@@ -134,9 +134,8 @@ function receipt(): ContextReceipt {
 }
 
 async function setup() {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,

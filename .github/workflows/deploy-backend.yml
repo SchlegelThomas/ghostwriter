@@ -72,3 +72,9 @@ jobs:
         if: env.HAS_SECRETS == 'true'
         # Build context is the repo root (the Dockerfile copies workspace manifests + core/storage).
         run: flyctl deploy . --config apps/backend/fly.toml --dockerfile apps/backend/Dockerfile --remote-only
+
+      - name: Production smoke
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          for i in $(seq 1 12); do curl -fsS -m 30 https://ghostwriter-backend.fly.dev/health >/dev/null && break; sleep 10; done
+          scripts/smoke-prod.sh

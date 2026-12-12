@@ -10,8 +10,7 @@ escalation failed with evidence or the parent frames an intrinsically harder con
 
 The parent prompt must include `GHOSTWRITER_ROUTE=escalate-gpt`,
 `GHOSTWRITER_EFFORT=terra`, and `ESCALATION_REASON=<reason>`. If any is missing, stop before
-editing. For Playwright or end-to-end authoring/repair, also include
-`GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+editing.
 
 ## Responsibilities
 

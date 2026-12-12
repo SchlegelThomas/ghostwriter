@@ -1,6 +1,6 @@
 name: Ops — uptime check
 
-# ADR 0019. Every 30 minutes; two failed attempts a minute apart open one "prod-down" issue
+# ADR 0019/0020. Every 30 minutes runs scripts/smoke-prod.sh; two failed attempts a minute apart open one "prod-down" issue
 # (GitHub emails the owner). Closes it on recovery.
 
 on:
@@ -28,10 +28,11 @@ jobs:
       BACKEND: ${{ inputs.backend_url || 'https://ghostwriter-backend.fly.dev/health' }}
       WEB: https://ghost-writer.studio/
     steps:
+      - uses: actions/checkout@v4
       - name: Probe
         id: probe
         run: |
-          probe() { curl -fsS -m 60 -o /dev/null "$BACKEND" && curl -fsS -m 30 -o /dev/null "$WEB"; }
+          probe() { SMOKE_BACKEND="${BACKEND%/health}" scripts/smoke-prod.sh "${WEB%/}"; }
           if probe || { sleep 60; probe; }; then echo "up=true" >> "$GITHUB_OUTPUT"
           else echo "up=false" >> "$GITHUB_OUTPUT"; fi
       - name: Report
@@ -41,7 +42,7 @@ jobs:
           if [[ "${{ steps.probe.outputs.up }}" != "true" ]]; then
             gh label create prod-down --color B60205 2>/dev/null || true
             if [[ -z "$existing" ]]; then
-              gh issue create --title "Production is down" --label prod-down --body "Health check failed twice: $BACKEND / $WEB. Run: $url. Start with \`fly logs -a ghostwriter-backend\` and \`scripts/provision/prod.sh check\`."
+              gh issue create --title "Production is down" --label prod-down --body "Production smoke failed twice: $BACKEND / $WEB. Run: $url. Start with \`fly logs -a ghostwriter-backend\` and \`scripts/provision/prod.sh check\`."
             fi
             exit 1
           elif [[ -n "$existing" ]]; then

@@ -103,17 +103,14 @@ user to run routine commands.
 - **Pushing, opening PRs, and merging require the user's go-ahead.** Local commits on a
   feature branch don't.
 - **Tests ship with the feature.** Anything in `packages/*` with logic gets Vitest coverage
-  in the same branch — not as a follow-up. During implementation, verify writer-visible work
-  directly in a real browser and record the walkthrough; do not author, repair, or repeatedly run
-  Playwright before the user has verified the complete planned outcome. After that explicit gate,
-  audit existing journeys and add only the smallest high-value acceptance coverage. Route most
+  in the same branch — not as a follow-up; follow `docs/TESTING.md` (no browser E2E scripts —
+  verify writer-visible work in a real browser and record the walkthrough). Route most
   development and validation through the model-pinned project subagents in `.cursor/agents/`, per
   `.cursor/skills/ghostwriter-feature-delivery/SKILL.md`: Composer (`fast` then `standard`) then
   Grok (`high-fast`); escalate to Opus (`high`, creative) or GPT 5.6 (`sol` then `terra`, concrete)
   only with `ESCALATION_REASON`. Include `GHOSTWRITER_EFFORT` when not using the route default.
-  The parent owns end-to-end acceptance. Post-gate Playwright prompts must include
-  `GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`; `.cursor/hooks.json` enforces the gate, route, and
-  effort/model pairing.
+  The parent owns end-to-end acceptance. `.cursor/hooks.json` enforces route and effort/model
+  pairing.
 - Keep branches short-lived; prefer finishing and merging over stacking work.
 
 ## Deployments (CLI-driven — see `docs/OPERATIONS.md`)

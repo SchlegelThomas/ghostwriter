@@ -48,7 +48,7 @@ import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
 } from "./postgres-agent-foundation-repository.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresCanvasRepository } from "./postgres-canvas-repository.js";
 import { createPostgresCanvasSceneCreationUnitOfWork } from "./postgres-canvas-scene-creation.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
@@ -159,9 +159,8 @@ function changedStructureRecords(
 
 async function createHarness(options: HarnessOptions = {}) {
   const mode = options.mode ?? "create-scene";
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,

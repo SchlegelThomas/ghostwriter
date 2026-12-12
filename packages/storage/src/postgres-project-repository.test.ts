@@ -21,7 +21,7 @@ import {
   type ProjectRepository
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, } from "./pglite.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
 import { user } from "./schema.js";
 import { seedProject } from "./seed.js";
@@ -37,9 +37,8 @@ afterEach(async () => {
 });
 
 async function freshRepositoryDatabase() {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER_ACCOUNT_ID,
     name: "Owner",

@@ -33,9 +33,8 @@ import {
   seedProject
 } from "@ghostwriter/storage";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import {
   createFakeStructuredCompletionProvider,
   createFakeToolLoopProvider,
@@ -140,8 +139,7 @@ function e2eAuthGateway(): AuthGateway {
   };
 }
 
-const { db, close } = createPgliteDatabase();
-await migratePgliteRepositoryDatabase(db);
+const { db, close } = await createMigratedPgliteDatabase();
 await db.insert(user).values(account);
 const repositoryDatabase = toRepositoryDatabase(db);
 const projects = createPostgresProjectRepository(repositoryDatabase);

@@ -16,7 +16,7 @@ import {
   sha256Digest
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import { createPostgresCaptureAttachmentRepository } from "./postgres-capture-attachment-repository.js";
 import { createPostgresCaptureDocumentRepository } from "./postgres-capture-document-repository.js";
 import { createPostgresProjectRepository } from "./postgres-project-repository.js";
@@ -37,9 +37,8 @@ afterEach(async () => {
 });
 
 async function setup() {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER_ACCOUNT_ID,
     name: "Attachment Owner",

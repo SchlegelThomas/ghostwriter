@@ -31,7 +31,7 @@ import {
   type CaptureDocumentHead
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, } from "./pglite.js";
 import {
   createPostgresAgentProposalRepository,
   createPostgresAgentRunRepository,
@@ -212,9 +212,8 @@ async function seedCapture(
 }
 
 async function setupPostgresFoundation() {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Agent Foundation Owner",

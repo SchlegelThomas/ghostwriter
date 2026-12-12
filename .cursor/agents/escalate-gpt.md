@@ -11,8 +11,7 @@ tried the efficient ladder or the slice is intrinsically hard and concrete.
 The parent prompt must include `GHOSTWRITER_ROUTE=escalate-gpt` and
 `ESCALATION_REASON=<reason>`. Optional `GHOSTWRITER_EFFORT=sol` is implied when omitted. For
 stubborn concrete failures after Sol, use `escalate-gpt-terra` with
-`GHOSTWRITER_EFFORT=terra`. For Playwright or end-to-end authoring/repair, also include
-`GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+`GHOSTWRITER_EFFORT=terra`.
 
 ## Valid escalation reasons (concrete)
 

@@ -106,7 +106,7 @@ Codex task prompts use exactly one `GHOSTWRITER_ROUTE=codex-luna|codex-sol|codex
 marker and `GHOSTWRITER_EFFORT=medium|high` matching the actual tool arguments. Cursor hooks and
 pins below remain unchanged for Cursor; these Codex markers are audit metadata for native
 collaboration, not a claim that Cursor hook validation executed. All other checkpoint, ownership,
-verification, human-apply and post-user-verification Playwright gates remain in force.
+verification and human-apply gates remain in force.
 
 ## Claude Code runtime adaptation
 
@@ -123,7 +123,7 @@ parameter instead. Never claim Composer, Grok or GPT ran in Claude Code.
 | Escalate Opus / GPT | `general-purpose`, `model: "opus"` | `GHOSTWRITER_ROUTE=claude-opus ESCALATION_REASON=<reason>` |
 
 Claude Code markers are audit metadata matching the actual `model` argument; log them with the
-evidence. All checkpoint, ownership, human-apply and Playwright gates remain in force.
+evidence. All checkpoint, ownership and human-apply gates remain in force.
 
 Token discipline in Claude Code (the parent context is the scarcest resource):
 
@@ -139,6 +139,8 @@ Token discipline in Claude Code (the parent context is the scarcest resource):
 - The `Workflow` tool (multi-agent orchestration) requires explicit user opt-in; never assume it.
 - Browser walkthroughs use the `run` skill and Claude in Chrome or the built-in browser skill.
 - The git stash stack is shared across worktrees: use WIP commits, never bare `git stash`.
+- Never run a non-frozen `pnpm install` or `pnpm remove` casually: pnpm 11 re-resolves the whole
+  lockfile. To drop one dependency, delete its importer entry and run `--frozen-lockfile`.
 - Stage explicit paths, never `git add -A`: local dev servers (e.g. `expo start` deleting
   `apps/client/expo-env.d.ts`) mutate tracked files and silently break CI.
 - Never inline account emails or secrets in commands; derive identities at runtime (e.g.
@@ -155,7 +157,7 @@ Effort is not a separate Task parameter—choose it with the model variant (slug
 
 | Route | Effort | Project subagent | Model pin | Use when |
 |---|---|---|---|---|
-| Composer | `fast` (default) | `delegate-composer` | `composer-2.5[fast=true]` | Default well-framed implementation, ordinary repairs, routine tests, post-gate Playwright |
+| Composer | `fast` (default) | `delegate-composer` | `composer-2.5[fast=true]` | Default well-framed implementation, ordinary repairs, routine tests |
 | Composer | `standard` | `delegate-composer-standard` | `composer-2.5[fast=false]` | Denser Composer slice after fast thrash, before Grok |
 | Grok | `high-fast` (default) | `delegate-grok` | `grok-4.5` / `cursor-grok-4.5-high-fast` | Stronger efficient tier when Composer fast/standard is insufficient |
 | Escalate Opus | `high` (default) | `escalate-opus` | `claude-opus-5-thinking-high` | Creative/design-sensitive escalation |
@@ -201,31 +203,21 @@ For each checkpoint:
 Never let a transport mutate canonical tables around core policy. Never route prose autosave,
 project metadata, and Canvas gestures through one coarse version.
 
-### Browser-first product verification and deferred Playwright
+### Testing strategy and browser verification
 
-During implementation, verify writer-visible work in a real browser instead of continually
-authoring or repairing Playwright:
+There are no browser E2E scripts (ADR 0020). Coverage comes from, in order of preference:
 
-1. Define one writer-visible behavior, its refusal state, and the browser walkthrough.
-2. Start the local product, exercise the successful and refusal paths in the browser, and inspect
-   responsive layout, focus, save truth, and errors directly. Record the route, viewport, actions,
-   and observed result in the feature log.
-3. Fix product defects found by the walkthrough. Do not create or repair Playwright yet.
-4. After all planned implementation checkpoints pass targeted checks and `pnpm verify`, present the
-   complete product outcome to the user for verification.
-5. Playwright authoring, repair, and full-suite work begins only after the user explicitly verifies
-   the complete outcome. Every such subagent prompt must include
-   `GHOSTWRITER_PLAYWRIGHT_GATE=user-verified` in addition to exactly one route marker.
-6. At that gate, audit existing journeys first. Update or add only the smallest high-value
-   acceptance coverage for durable writer workflows.
-7. Run one focused journey first. Prefer Composer, then Grok, then one recorded escalate
-   (`escalate-gpt` for concrete flake/race/parity; `escalate-opus` only if the failure is
-   design/UX-sensitive).
-8. If the focused test still fails after the bounded loop, stop and reassess product behavior or
-   architecture. Run the full Playwright suite once only after focused green.
+1. **Core unit tests** for every domain rule (pure, millisecond-fast).
+2. **Storage contract tests** on PGlite via `createMigratedPgliteDatabase()` (cloned pre-migrated
+   template; never replay migrations per test except the one migration-chain guard).
+3. **Backend route tests** via `test-backend-app` for auth, authorization, non-disclosure and errors.
+4. **Real-browser walkthrough** of writer-visible behavior during implementation: define the
+   behavior and its refusal state, exercise both in the local product at wide and narrow postures,
+   inspect focus, save truth and errors, and record route, viewport, actions and result in the log.
+5. **Production smoke** (`scripts/smoke-prod.sh`) after deploy and in the uptime job.
 
-The parent remains responsible for end-to-end acceptance, route/model audit notes, and the broader
-verification ladder after focused green evidence.
+Keep the test suite fast: a new test file over ~5 s needs a reason in the record log. See
+`docs/TESTING.md`.
 
 ## Delegated-task return shape
 
@@ -257,7 +249,7 @@ After every feature, review the whole built product—not only the new diff:
 - **Capabilities:** UI/backend/core bindings are recorded; MCP mutation exceptions stay explicit.
 - **Docs:** plan, record, handoff, product/architecture/API/operations and ADRs are current.
 - **Regression:** every prior accepted feature still works in targeted checks and the browser
-  walkthrough; post-user-verification Playwright covers the final acceptance set.
+  walkthrough.
 
 Fix coherence regressions before starting the next feature.
 
@@ -271,12 +263,10 @@ Use the smallest useful check first, then expand:
 4. `pnpm verify`.
 5. `git diff --check` and changed-document link/structure validation.
 6. User verification of the complete planned product outcome.
-7. After that explicit gate only: focused Playwright acceptance, then one full
-   `pnpm test:e2e` run.
+7. After merge: production smoke passes on the deployed backend.
 
-Do not mark acceptance complete from typecheck alone. Before the user gate, record exact automated
-evidence and browser walkthrough observations. After the gate, record focused/full Playwright
-results and test counts.
+Do not mark acceptance complete from typecheck alone. Record exact automated evidence (test counts)
+and browser walkthrough observations.
 
 ## Documentation loop
 

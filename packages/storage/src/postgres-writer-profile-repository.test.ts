@@ -6,9 +6,8 @@ import {
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "./pglite.js";
+  createMigratedPgliteDatabase,
+  } from "./pglite.js";
 import { createPostgresWriterProfileRepository } from "./postgres-writer-profile-repository.js";
 import { user } from "./schema.js";
 
@@ -23,9 +22,8 @@ afterEach(async () => {
 
 describe("Postgres writer profile repository", () => {
   it("bootstraps once and enforces compare-and-set updates", async () => {
-    const { db, close } = createPgliteDatabase();
+    const { db, close } = await createMigratedPgliteDatabase();
     closers.push(close);
-    await migratePgliteRepositoryDatabase(db);
     await db.insert(user).values({
       id: "account-writer",
       name: "Provider Name",

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fast CI and test strategy</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Ghostwriter delivery plan</p>
+      <h1>Fast CI and a test strategy without Playwright</h1>
+      <p class="meta"><strong>Status:</strong> active<br>
+        <strong>Branch:</strong> <code>chore/fast-ci-test-strategy</code><br>
+        <strong>Owner:</strong> Thomas (decisions) · Claude Code (implementation)</p>
+    </header>
+
+    <section>
+      <h2>Intent</h2>
+      <p>CI takes ~12 minutes per PR. Measured on 2026-12-12: install 12 s, typecheck 46 s, lint 12 s, <strong>Vitest 10.7 min</strong> (1,185 s of test time on <code>--maxWorkers=2</code>). 87% of test time is in 25 files, nearly all Postgres-backed storage/backend tests; each test builds a fresh in-memory PGlite and replays 31 migrations (~0.85–1.1 s), whereas cloning a pre-migrated snapshot takes ~0.18 s. Playwright is not in CI at all; it is one 1,100-line spec plus 550 lines of helpers, gated by a process that has never paid off, and Thomas doubts its value.</p>
+      <p>Outcome: PR CI under ~3 minutes wall-clock, Playwright removed, and a clear testing pyramid that catches real regressions cheaply. Out of scope: rewriting existing test assertions, deleting Vitest suites, new product tests.</p>
+    </section>
+
+    <section>
+      <h2>Testing strategy</h2>
+      <ol>
+        <li><strong>Core unit tests</strong> (<code>packages/core</code>, <code>editor</code>, <code>ai</code>): pure, millisecond-fast; the default place for domain rules. Every rule with logic gets one here.</li>
+        <li><strong>Storage contract tests</strong> on PGlite: one per repository/unit-of-work behavior (preconditions, conflicts, rollback). Use a cloned pre-migrated template database, never replay migrations per test. One migration-from-empty test guards the migration chain.</li>
+        <li><strong>Backend route tests</strong> via <code>test-backend-app</code>: auth, authorization, non-disclosure, error codes. Cover each route's refusal paths, not every happy permutation already covered by storage tests.</li>
+        <li><strong>Client</strong>: typecheck plus targeted logic tests; UI verified by an agent-driven real-browser walkthrough recorded in the plan log (already the skill's practice) instead of maintained browser scripts.</li>
+        <li><strong>Production smoke</strong> (replaces Playwright's end-to-end value): after each production deploy and in the 30-minute uptime job, hit <code>/health</code>, demo sign-in, and an authenticated read (<code>/api/me/providers</code>, project list). Cheap, runs against the real thing, and catches deploy/config breakage that local E2E never did.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Acceptance criteria</h2>
+      <ol>
+        <li>AC1: Playwright removed — <code>e2e/</code>, <code>playwright.config.ts</code>, <code>test:e2e</code>, <code>@playwright/test</code>, Playwright gate in the Cursor hook, skill, checklist, validator and <code>AGENTS.md</code>; hermetic <code>e2e-server.ts</code> kept (it is the local demo backend).</li>
+        <li>AC2: PGlite template cloning used by all Postgres-backed tests through one shared helper; per-test migration replay gone except the explicit migration-chain test.</li>
+        <li>AC3: CI runs typecheck, lint and test as parallel jobs; tests use all runner cores and are sharded if still &gt; 3 min.</li>
+        <li>AC4: PR CI wall-clock ≤ 3 min (median of 3 runs) with the same test count passing.</li>
+        <li>AC5: Production smoke runs after backend deploy and in the uptime job.</li>
+        <li>AC6: Testing strategy documented in <code>docs/ARCHITECTURE.md</code> (or a short <code>docs/TESTING.md</code>), skill updated; ADR 0020 records dropping browser E2E.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      <ol>
+        <li>Add <code>createMigratedPgliteDatabase()</code> in <code>packages/storage/src/pglite.ts</code> (per-process cached <code>dumpDataDir</code> template, clone via <code>loadDataDir</code>); migrate the ~32 call sites; keep one migration-from-empty test.</li>
+        <li>Remove <code>--maxWorkers=2</code> (use cores; keep timeouts); measure; add <code>--shard</code> matrix only if needed.</li>
+        <li>Split <code>ci.yml</code> into parallel <code>typecheck</code>, <code>lint</code>, <code>test</code> jobs; keep a single required aggregate check so branch protection is unchanged.</li>
+        <li>Delete Playwright and its process (AC1).</li>
+        <li>Add <code>scripts/smoke-prod.sh</code>; call it from <code>deploy-backend.yml</code> and <code>ops-uptime.yml</code>.</li>
+        <li>Docs/ADR/skill updates.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Tests and verification</h2>
+      <ul>
+        <li>Same Vitest file/test counts before and after (231 files passed / 1 skipped baseline).</li>
+        <li>Local and CI timings recorded before/after; three CI runs for AC4.</li>
+        <li>Smoke script run against production manually once.</li>
+        <li><code>pnpm verify</code>, skill validator, hook tests green.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Documentation and ADR impact</h2>
+      <ul>
+        <li>ADR 0020 — drop browser E2E in favor of contract tests, agent browser walkthroughs and production smoke.</li>
+        <li><code>docs/OPERATIONS.md</code> CI section; testing strategy doc; <code>AGENTS.md</code> ground rules; feature-delivery skill and checklist; Cursor hook.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Risks and decisions</h2>
+      <ul>
+        <li>Losing browser E2E means UI regressions rely on walkthroughs and typecheck. Accepted: the suite was rarely run and not in CI.</li>
+        <li>Template cloning shares a snapshot; tests must not depend on per-test migration side effects. One migration-chain test remains.</li>
+        <li>Splitting jobs changes the required check name — use an aggregate job named <code>checks</code> to keep branch protection.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Todos</h2>
+      <ul>
+        <li>[x] Thomas accepts plan</li>
+        <li>[x] PGlite template cloning</li>
+        <li>[x] Parallel CI jobs and worker count</li>
+        <li>[x] Playwright removal</li>
+        <li>[x] Production smoke</li>
+        <li>[x] Docs, ADR 0020, skill</li>
+        <li>[ ] AC4 timing evidence; PR; archive</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

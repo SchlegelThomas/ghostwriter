@@ -26,7 +26,7 @@ import {
   type RecoverActiveStoryWorkAttemptInput
 } from "@ghostwriter/core";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, createPgliteDatabase, } from "./pglite.js";
 import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
@@ -160,9 +160,8 @@ async function createHarness(input?: Readonly<{
   archived?: boolean;
   runStatus?: "running" | "queued";
 }>) {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values({
     id: OWNER,
     name: "Story Work Recovery Owner",

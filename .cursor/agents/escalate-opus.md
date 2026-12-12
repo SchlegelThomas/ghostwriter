@@ -10,9 +10,7 @@ already tried the efficient ladder or the slice is intrinsically creative/design
 
 The parent prompt must include `GHOSTWRITER_ROUTE=escalate-opus` and
 `ESCALATION_REASON=<reason>`. Optional `GHOSTWRITER_EFFORT=high` is implied when omitted
-(thinking-high / effort=high). If the route or reason is missing, stop before editing. For
-Playwright or end-to-end authoring/repair, also include
-`GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+(thinking-high / effort=high). If the route or reason is missing, stop before editing.
 
 ## Valid escalation reasons (creative)
 

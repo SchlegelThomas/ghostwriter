@@ -1,6 +1,6 @@
 ---
 name: delegate-composer-standard
-description: Standard-effort Composer delegate for denser bounded Ghostwriter development/validation when fast Composer is too thin, before escalating to Grok. Playwright only after the user-verification gate.
+description: Standard-effort Composer delegate for denser bounded Ghostwriter development/validation when fast Composer is too thin, before escalating to Grok.
 model: composer-2.5[fast=false]
 readonly: false
 ---
@@ -10,8 +10,7 @@ invocation when fast Composer is likely insufficient but Grok/escalation is not 
 
 The parent prompt must include `GHOSTWRITER_ROUTE=composer` and
 `GHOSTWRITER_EFFORT=standard`. If either is missing, stop and ask the parent to classify the task
-before editing. For Playwright or end-to-end authoring/repair, it must also include
-`GHOSTWRITER_PLAYWRIGHT_GATE=user-verified`.
+before editing.
 
 ## Responsibilities
 

@@ -32,7 +32,7 @@ import {
 } from "@ghostwriter/core";
 import { and, eq } from "drizzle-orm";
 import { toRepositoryDatabase } from "./client.js";
-import { createPgliteDatabase, migratePgliteRepositoryDatabase } from "./pglite.js";
+import { createMigratedPgliteDatabase, } from "./pglite.js";
 import {
   createPostgresAgentRunRepository,
   createPostgresContextReceiptRepository
@@ -105,9 +105,8 @@ async function harness(input?: Readonly<{
   archived?: boolean;
   failAfter?: "after-root-assignment" | "after-check-assignment";
 }>) {
-  const { db, client, close } = createPgliteDatabase();
+  const { db, client, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values([
     {
       id: OWNER,

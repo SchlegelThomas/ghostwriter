@@ -27,9 +27,8 @@ import {
   user
 } from "@ghostwriter/storage";
 import {
-  createPgliteDatabase,
-  migratePgliteRepositoryDatabase
-} from "@ghostwriter/storage/pglite";
+  createMigratedPgliteDatabase,
+  } from "@ghostwriter/storage/pglite";
 import { createApp } from "./app.js";
 import type { AuthGateway, AuthenticatedSession } from "./auth.js";
 import { createTestAgentProviderRuntime } from "./agent-provider-runtime.js";
@@ -81,9 +80,8 @@ function e2eAuth(): AuthGateway {
 }
 
 async function createHermeticAppWithRecoveryFixture() {
-  const { db, close } = createPgliteDatabase();
+  const { db, close } = await createMigratedPgliteDatabase();
   closers.push(close);
-  await migratePgliteRepositoryDatabase(db);
   await db.insert(user).values(E2E_SESSION.account);
   const repositoryDatabase = toRepositoryDatabase(db);
   const projects = createPostgresProjectRepository(repositoryDatabase);
@@ -268,9 +266,8 @@ describe("E2E hermetic story-work recovery fixture", () => {
   });
 
   it("is idempotent when the assignment already exists", async () => {
-    const { db, close } = createPgliteDatabase();
+    const { db, close } = await createMigratedPgliteDatabase();
     closers.push(close);
-    await migratePgliteRepositoryDatabase(db);
     await db.insert(user).values(E2E_SESSION.account);
     const repositoryDatabase = toRepositoryDatabase(db);
     const projects = createPostgresProjectRepository(repositoryDatabase);

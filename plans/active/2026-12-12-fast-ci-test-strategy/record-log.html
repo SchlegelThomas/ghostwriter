@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fast CI and test strategy — record log</title>
+  <link rel="stylesheet" href="../../plan.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Record log</p>
+      <h1>Fast CI and test strategy</h1>
+    </header>
+    <article>
+      <h2>2026-12-12 — Measurements and proposal</h2>
+      <ul>
+        <li>Thomas: CI too slow; doubts Playwright value; asked to delete it and propose a better strategy.</li>
+        <li>CI run 49029264716: typecheck 46 s, lint 12 s, Vitest 641 s wall (1,185 s test time, maxWorkers=2). Local 8-core full-parallel run: 4:03.</li>
+        <li>Top files: story-work-api 56 s, scene-story-work UoW 26 s, app 26 s, local-mcp-bridge 24 s, story-structure UoW 23 s; top 25 = 87%.</li>
+        <li>PGlite bench: fresh + 31 migrations 850–1,145 ms; clone from <code>dumpDataDir</code> 175–185 ms.</li>
+        <li>Playwright is not in CI; one spec (1,138 lines) + helpers (548).</li>
+      </ul>
+    </article>
+  <article>
+      <h2>2026-12-12 — Implemented</h2>
+      <ul>
+        <li>Thomas accepted the plan.</li>
+        <li><code>createMigratedPgliteDatabase()</code> (once-per-process migrated snapshot, cloned via <code>loadDataDir</code>); codemod of 31 call sites; one migration-from-empty guard kept in the coordination repository test; tests that need empty databases untouched.</li>
+        <li>Removed <code>--maxWorkers=2</code>. Local suite 4:03 → 1:54; test time 424 s → 169 s; 1,930 passed / 3 skipped (unchanged).</li>
+        <li><code>ci.yml</code>: parallel typecheck/lint/test matrix + aggregate <code>checks</code>; PR runs cancel when superseded.</li>
+        <li>Playwright deleted (spec, config, dependency, hook gate + 2 hook tests, agents, skill, checklist, validator, AGENTS.md, OPERATIONS). Lockfile edited to drop only the root importer entry: <code>pnpm remove</code> under pnpm 11 re-resolved ~570 lockfile lines and broke client types.</li>
+        <li><code>scripts/smoke-prod.sh</code> passes against production; wired into <code>deploy-backend.yml</code> and <code>ops-uptime.yml</code>.</li>
+        <li><code>pnpm verify</code> green locally in 2:30. CI timing (AC4) pending on the PR.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>
